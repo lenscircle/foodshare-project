@@ -25,6 +25,7 @@ h2{font-size:19px;margin:0 0 15px}
 input,select,textarea{width:100%;padding:11px;border:1px solid var(--border);border-radius:8px;margin:7px 0;font:inherit}
 label{font-size:13px;font-weight:700;display:block;margin-top:12px}
 button{padding:10px 14px;border:0;border-radius:8px;font-weight:700;cursor:pointer}
+button:disabled{opacity:.5;cursor:not-allowed}
 .primary{background:var(--green);color:white}
 .secondary{background:#edf2ef;color:#244338}
 .danger{background:#fff0ef;color:var(--red)}
@@ -67,7 +68,10 @@ button{padding:10px 14px;border:0;border-radius:8px;font-weight:700;cursor:point
  <section id="dashboard" class="hidden">
   <div class="card">
    <div class="actions" style="justify-content:space-between">
-    <div><strong id="welcome">Founder dashboard</strong><p class="message">Volunteer administration workspace</p></div>
+    <div>
+     <strong id="welcome">Founder dashboard</strong>
+     <p class="message">Volunteer administration workspace</p>
+    </div>
     <button class="secondary" id="refreshBtn">Refresh</button>
     <button class="danger" id="logoutBtn">Logout</button>
    </div>
@@ -125,7 +129,7 @@ button{padding:10px 14px;border:0;border-radius:8px;font-weight:700;cursor:point
     <input id="scheduledAt" type="datetime-local">
 
     <label>Instructions</label>
-    <textarea id="instructions" placeholder="Collection point, coordination contact and relevant instructions. Do not enter sensitive personal information unnecessarily."></textarea>
+    <textarea id="instructions" placeholder="Provide appropriate coordination instructions. Avoid exposing sensitive personal information."></textarea>
 
     <button class="primary" id="assignBtn" type="submit">Create assignment</button>
     <p id="assignmentMessage" class="message"></p>
@@ -134,19 +138,15 @@ button{padding:10px 14px;border:0;border-radius:8px;font-weight:700;cursor:point
 
   <section class="card">
    <h2>Volunteer assignments</h2>
-   <div class="grid">
-    <div>
-     <label>Filter assignments</label>
-     <select id="assignmentFilter">
-      <option value="all">All statuses</option>
-      <option value="assigned">Assigned</option>
-      <option value="accepted">Accepted</option>
-      <option value="declined">Declined</option>
-      <option value="completed">Completed</option>
-      <option value="cancelled">Cancelled</option>
-     </select>
-    </div>
-   </div>
+   <label>Filter assignments</label>
+   <select id="assignmentFilter">
+    <option value="all">All statuses</option>
+    <option value="assigned">Assigned</option>
+    <option value="accepted">Accepted</option>
+    <option value="declined">Declined</option>
+    <option value="completed">Completed</option>
+    <option value="cancelled">Cancelled</option>
+   </select>
    <div id="assignmentList" class="message">Loading assignments...</div>
   </section>
  </section>
@@ -162,11 +162,11 @@ button{padding:10px 14px;border:0;border-radius:8px;font-weight:700;cursor:point
    return;
  }
 
- const db = window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseKey);
- let user = null;
- let applications = [];
- let operations = [];
- let assignments = [];
+ const db=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseKey);
+ let user=null;
+ let applications=[];
+ let operations=[];
+ let assignments=[];
 
  function msg(id,text,type="message"){
    $(id).textContent=text;
@@ -179,7 +179,7 @@ button{padding:10px 14px;border:0;border-radius:8px;font-weight:700;cursor:point
    })[c]);
  }
 
- function statusBadge(status){
+ function badge(status){
    return `<span class="pill ${esc(status)}">${esc(String(status).toUpperCase())}</span>`;
  }
 
@@ -199,13 +199,14 @@ button{padding:10px 14px;border:0;border-radius:8px;font-weight:700;cursor:point
 
  async function initialise(authUser){
    user=authUser;
+
    const {data:member,error}=await db
      .from("team_members")
      .select("team_role,is_active")
      .eq("user_id",user.id)
      .maybeSingle();
 
-   if(error || !member || member.team_role!=="founder" || !member.is_active){
+   if(error||!member||member.team_role!=="founder"||!member.is_active){
      await db.auth.signOut();
      user=null;
      msg("loginMessage","Founder access required.","error");
@@ -223,31 +224,31 @@ button{padding:10px 14px;border:0;border-radius:8px;font-weight:700;cursor:point
    $("assignmentList").textContent="Loading...";
 
    try{
-     const [appResult,operationResult,assignmentResult]=await Promise.all([
+     const [a,o,v]=await Promise.all([
        db.from("volunteer_applications")
          .select("*").order("created_at",{ascending:false}).limit(500),
        db.from("food_rescue_operations")
-         .select("id,claim_id,operation_status,collection_scheduled_at")
+         .select("id,claim_id,operation_status,collection_scheduled_at,created_at")
          .order("created_at",{ascending:false}).limit(500),
        db.from("volunteer_assignments")
          .select("*").order("created_at",{ascending:false}).limit(500)
      ]);
 
-     if(appResult.error)throw appResult.error;
-     if(operationResult.error)throw operationResult.error;
-     if(assignmentResult.error)throw assignmentResult.error;
+     if(a.error)throw a.error;
+     if(o.error)throw o.error;
+     if(v.error)throw v.error;
 
-     applications=appResult.data||[];
-     operations=operationResult.data||[];
-     assignments=assignmentResult.data||[];
+     applications=a.data||[];
+     operations=o.data||[];
+     assignments=v.data||[];
 
      renderApplications();
      renderSelects();
      renderAssignments();
 
      $("total").textContent=applications.length;
-     $("pending").textContent=applications.filter(a=>a.application_status==="pending").length;
-     $("approved").textContent=applications.filter(a=>a.application_status==="approved").length;
+     $("pending").textContent=applications.filter(x=>x.application_status==="pending").length;
+     $("approved").textContent=applications.filter(x=>x.application_status==="approved").length;
      $("assignments").textContent=assignments.length;
    }catch(e){
      $("applicationsList").textContent="Could not load data: "+e.message;
@@ -261,7 +262,9 @@ button{padding:10px 14px;border:0;border-radius:8px;font-weight:700;cursor:point
 
    const rows=applications.filter(a=>
      (filter==="all"||a.application_status===filter) &&
-     [a.full_name,a.email,a.phone,a.city].some(v=>String(v||"").toLowerCase().includes(q))
+     [a.full_name,a.email,a.phone,a.city].some(v=>
+       String(v||"").toLowerCase().includes(q)
+     )
    );
 
    const root=$("applicationsList");
@@ -275,14 +278,15 @@ button{padding:10px 14px;border:0;border-radius:8px;font-weight:700;cursor:point
    rows.forEach(a=>{
      const card=document.createElement("div");
      card.className="item";
-     const safeName=esc(a.full_name);
      card.innerHTML=`
-       <h3>${safeName} ${statusBadge(a.application_status)}</h3>
-       <p class="message">Email: ${esc(a.email)}<br>
+       <h3>${esc(a.full_name)} ${badge(a.application_status)}</h3>
+       <p class="message">
+       Email: ${esc(a.email)}<br>
        Phone: ${esc(a.phone)}<br>
        City: ${esc(a.city)}<br>
        Availability: ${esc(a.availability||"Not specified")}<br>
-       Transport: ${esc(a.transport_mode||"Not specified")}</p>
+       Transport: ${esc(a.transport_mode||"Not specified")}
+       </p>
        <p class="message"><strong>Skills:</strong> ${esc(a.skills||"Not specified")}</p>
        <p class="message">Applied: ${esc(new Date(a.created_at).toLocaleString())}</p>
        <label>Review note</label>
@@ -325,26 +329,21 @@ button{padding:10px 14px;border:0;border-radius:8px;font-weight:700;cursor:point
 
    if(!confirm("Confirm "+decision+" for this volunteer?"))return;
 
-   const {error}=await db.from("volunteer_applications")
-     .update({
-       application_status:decision,
-       review_notes:note||null,
-       reviewed_by:user.id,
-       reviewed_at:new Date().toISOString(),
-       updated_at:new Date().toISOString()
-     })
-     .eq("id",id)
-     .eq("application_status","pending");
+   try{
+     const {error}=await db.rpc("review_volunteer_application",{
+       p_application_id:id,
+       p_decision:decision,
+       p_review_notes:note||null
+     });
 
-   if(error){
-     alert("Review failed: "+error.message);
-     return;
+     if(error)throw error;
+     await loadAll();
+   }catch(e){
+     alert("Review failed: "+e.message);
    }
-
-   await loadAll();
  }
 
- async function renderSelects(){
+ function renderSelects(){
    const v=$("volunteerSelect");
    const o=$("operationSelect");
 
@@ -358,19 +357,12 @@ button{padding:10px 14px;border:0;border-radius:8px;font-weight:700;cursor:point
      v.append(opt);
    });
 
-   if(!operations.length){
-     const opt=document.createElement("option");
-     opt.value="";
-     opt.textContent="No rescue operations available";
-     o.append(opt);
-   }
-
-   for(const op of operations){
+   operations.filter(op=>op.operation_status!=="distributed").forEach(op=>{
      const opt=document.createElement("option");
      opt.value=op.id;
      opt.textContent=op.id.slice(0,8)+" · "+op.operation_status;
      o.append(opt);
-   }
+   });
  }
 
  async function createAssignment(event){
@@ -382,27 +374,13 @@ button{padding:10px 14px;border:0;border-radius:8px;font-weight:700;cursor:point
    const scheduled=$("scheduledAt").value;
    const instructions=$("instructions").value.trim();
 
-   if(!volunteer||!operation){
-     msg("assignmentMessage","Select a volunteer and operation.","error");
-     return;
-   }
-
    const selected=applications.find(a=>
-     a.user_id===volunteer && a.application_status==="approved"
+     a.user_id===volunteer&&a.application_status==="approved"
    );
-   if(!selected){
-     msg("assignmentMessage","The selected volunteer is not approved.","error");
-     return;
-   }
-
    const op=operations.find(x=>x.id===operation);
-   if(!op){
-     msg("assignmentMessage","The selected operation is unavailable.","error");
-     return;
-   }
 
-   if(op.operation_status==="distributed"){
-     msg("assignmentMessage","This rescue operation is already distributed.","error");
+   if(!selected||!op){
+     msg("assignmentMessage","Select an approved volunteer and a valid operation.","error");
      return;
    }
 
@@ -437,6 +415,7 @@ button{padding:10px 14px;border:0;border-radius:8px;font-weight:700;cursor:point
    const rows=assignments.filter(a=>
      filter==="all"||a.assignment_status===filter
    );
+
    const root=$("assignmentList");
    root.innerHTML="";
 
@@ -450,8 +429,9 @@ button{padding:10px 14px;border:0;border-radius:8px;font-weight:700;cursor:point
      const op=operations.find(x=>x.id===a.operation_id);
      const card=document.createElement("div");
      card.className="item";
+
      card.innerHTML=`
-       <h3>${esc(volunteer?.full_name||"Volunteer")} ${statusBadge(a.assignment_status)}</h3>
+       <h3>${esc(volunteer?.full_name||"Volunteer")} ${badge(a.assignment_status)}</h3>
        <p class="message">
        Role: ${esc(a.assignment_role.replaceAll("_"," "))}<br>
        Operation: ${esc(a.operation_id)}<br>
@@ -476,16 +456,15 @@ button{padding:10px 14px;border:0;border-radius:8px;font-weight:700;cursor:point
  async function cancelAssignment(id){
    if(!confirm("Cancel this volunteer assignment?"))return;
 
-   const {error}=await db.from("volunteer_assignments")
-     .update({assignment_status:"cancelled",updated_at:new Date().toISOString()})
-     .eq("id",id)
-     .in("assignment_status",["assigned","accepted"]);
-
-   if(error){
-     alert(error.message);
-     return;
+   try{
+     const {error}=await db.rpc("cancel_volunteer_assignment",{
+       p_assignment_id:id
+     });
+     if(error)throw error;
+     await loadAll();
+   }catch(e){
+     alert("Cancellation failed: "+e.message);
    }
-   await loadAll();
  }
 
  async function logout(){
