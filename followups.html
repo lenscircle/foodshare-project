@@ -1,0 +1,540 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Follow-up Centre | FoodShare</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/js/config.js"></script>
+<style>
+:root {
+  --bg:#f5f7fb; --surface:#fff; --text:#182230;
+  --muted:#667085; --line:#e5e9f0; --green:#16845b;
+  --green-bg:#e9f7f0; --red:#c0392b; --red-bg:#fff0ee;
+  --blue:#2457c5; --blue-bg:#edf3ff;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);
+  font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:#102a27;color:#fff;padding:18px 5%;
+  display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap}
+.brand{font-size:20px;font-weight:800;letter-spacing:-.5px}
+.brand span{color:#63d6a6}
+nav{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+nav a,nav button{color:#e6f4ee;text-decoration:none;font-size:13px;
+  background:none;border:0;cursor:pointer}
+nav a:hover,nav button:hover{text-decoration:underline}
+main{max-width:1180px;margin:30px auto;padding:0 18px}
+h1{font-size:29px;margin:0 0 7px;letter-spacing:-1px}
+.subtitle{color:var(--muted);margin:0 0 25px;font-size:14px}
+.panel{background:var(--surface);border:1px solid var(--line);
+  border-radius:14px;padding:20px;margin-bottom:20px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin-bottom:20px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:13px;padding:17px}
+.stat small{color:var(--muted);font-size:12px}
+.stat strong{display:block;font-size:28px;margin-top:7px}
+.stat.overdue strong{color:var(--red)}
+.stat.today strong{color:#b7791f}
+.stat.done strong{color:var(--green)}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:15px}
+input,select,textarea{width:100%;padding:11px 12px;border:1px solid #d9dfe8;
+  border-radius:8px;font:inherit;font-size:14px;background:#fff;color:var(--text)}
+input:focus,select:focus,textarea:focus{outline:2px solid #b8d3ff;border-color:var(--blue)}
+textarea{resize:vertical;min-height:80px}
+.field{margin-bottom:13px}
+.field label{display:block;font-size:13px;font-weight:650;margin-bottom:6px}
+button{border:0;border-radius:8px;padding:10px 14px;font-weight:650;
+  cursor:pointer;font-size:13px}
+.primary{background:#167a55;color:#fff}
+.secondary{background:var(--blue-bg);color:var(--blue)}
+.danger{background:var(--red-bg);color:var(--red)}
+.neutral{background:#edf0f4;color:#344054}
+button:disabled{opacity:.5;cursor:not-allowed}
+.task{background:#fff;border:1px solid var(--line);border-radius:12px;
+  padding:17px;margin-bottom:11px;display:flex;justify-content:space-between;
+  gap:18px;align-items:flex-start}
+.task h3{margin:0 0 5px;font-size:16px}
+.task p{margin:5px 0;color:var(--muted);font-size:13px;line-height:1.5}
+.task-main{min-width:0;flex:1}
+.task-actions{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end}
+.pill{display:inline-block;border-radius:30px;padding:4px 9px;
+  font-size:11px;font-weight:750;margin:0 5px 5px 0;background:#edf0f4;color:#475467}
+.pill.overdue{background:var(--red-bg);color:var(--red)}
+.pill.today{background:#fff5df;color:#9a6500}
+.pill.upcoming{background:var(--blue-bg);color:var(--blue)}
+.pill.completed{background:var(--green-bg);color:var(--green)}
+.pill.cancelled{background:#edf0f4;color:#667085}
+.empty{text-align:center;padding:30px;color:var(--muted);font-size:14px}
+.hidden{display:none!important}
+.notice{padding:12px 14px;border-radius:9px;margin-bottom:15px;
+  background:var(--blue-bg);color:#244b91;font-size:13px}
+.error{background:var(--red-bg);color:var(--red)}
+.success{background:var(--green-bg);color:#146c48}
+.login-wrap{max-width:430px;margin:65px auto}
+.login-wrap h2{margin-top:0}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.section-title{display:flex;justify-content:space-between;align-items:center;
+  gap:10px;flex-wrap:wrap;margin-bottom:13px}
+.section-title h2{font-size:18px;margin:0}
+footer{text-align:center;padding:25px;color:var(--muted);font-size:12px}
+@media(max-width:700px){
+ .stats{grid-template-columns:repeat(2,1fr)}
+ .task{display:block}
+ .task-actions{justify-content:flex-start;margin-top:12px}
+ .form-grid{grid-template-columns:1fr}
+ h1{font-size:24px}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">Food<span>Share</span> <small style="font-size:12px;color:#c6d9d2"> / Follow-ups</small></div>
+  <nav>
+    <a href="partnerships.html">Partnership CRM</a>
+    <a href="admin.html">Admin</a>
+    <a href="index.html">Website</a>
+    <button id="logoutBtn" class="hidden">Sign out</button>
+  </nav>
+</header>
+
+<main>
+  <section id="loginSection" class="login-wrap panel">
+    <h2>Team sign in</h2>
+    <p class="subtitle">Sign in with your FoodShare team account.</p>
+    <div id="loginMessage" class="notice hidden"></div>
+    <form id="loginForm">
+      <div class="field">
+        <label>Email address</label>
+        <input id="email" type="email" required autocomplete="email">
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <input id="password" type="password" required autocomplete="current-password">
+      </div>
+      <button class="primary" type="submit" id="loginBtn">Sign in</button>
+    </form>
+  </section>
+
+  <section id="appSection" class="hidden">
+    <h1>Follow-up Management Centre</h1>
+    <p class="subtitle">Keep every partnership conversation moving forward.</p>
+
+    <div id="appMessage" class="notice hidden"></div>
+
+    <div class="stats">
+      <div class="stat">
+        <small>Pending follow-ups</small>
+        <strong id="totalCount">0</strong>
+      </div>
+      <div class="stat overdue">
+        <small>Overdue</small>
+        <strong id="overdueCount">0</strong>
+      </div>
+      <div class="stat today">
+        <small>Due today</small>
+        <strong id="todayCount">0</strong>
+      </div>
+      <div class="stat done">
+        <small>Completed</small>
+        <strong id="completedCount">0</strong>
+      </div>
+    </div>
+
+    <section class="panel">
+      <div class="section-title">
+        <h2>Create a follow-up</h2>
+      </div>
+      <form id="followupForm">
+        <div class="form-grid">
+          <div class="field">
+            <label>Organisation *</label>
+            <select id="leadSelect" required>
+              <option value="">Loading organisations...</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Follow-up title *</label>
+            <input id="taskTitle" required maxlength="180"
+              placeholder="e.g. Call NGO coordinator">
+          </div>
+          <div class="field">
+            <label>Due date *</label>
+            <input id="dueDate" type="date" required>
+          </div>
+          <div class="field">
+            <label>Assign to</label>
+            <select id="assigneeSelect">
+              <option value="">Loading team...</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label>Notes</label>
+          <textarea id="taskNotes" placeholder="What needs to be discussed or completed?"></textarea>
+        </div>
+        <button class="primary" type="submit" id="createBtn">Create follow-up</button>
+      </form>
+    </section>
+
+    <section class="panel">
+      <div class="section-title">
+        <h2>Follow-up tasks</h2>
+        <button class="secondary" id="refreshBtn">Refresh</button>
+      </div>
+      <div class="toolbar">
+        <div style="flex:2;min-width:180px">
+          <input id="searchInput" placeholder="Search organisation or task...">
+        </div>
+        <div style="flex:1;min-width:150px">
+          <select id="filterSelect">
+            <option value="all">All pending</option>
+            <option value="overdue">Overdue</option>
+            <option value="today">Due today</option>
+            <option value="upcoming">Upcoming</option>
+            <option value="completed">Completed</option>
+            <option value="cancelled">Cancelled</option>
+          </select>
+        </div>
+      </div>
+      <div id="taskList">
+        <div class="empty">Loading follow-ups...</div>
+      </div>
+    </section>
+  </section>
+</main>
+
+<footer>FoodShare · Partnership Operations</footer>
+
+<script>
+(() => {
+  const config = window.FOODSHARE_CONFIG || {};
+  if (!config.supabaseUrl || !config.supabaseKey) {
+    document.getElementById("loginMessage").textContent =
+      "Supabase configuration was not found. Check assets/js/config.js.";
+    document.getElementById("loginMessage").classList.remove("hidden");
+    return;
+  }
+
+  const db = window.supabase.createClient(
+    config.supabaseUrl,
+    config.supabaseKey
+  );
+
+  const $ = id => document.getElementById(id);
+  let currentUser = null;
+  let currentTeam = null;
+  let leads = [];
+  let members = [];
+  let followups = [];
+
+  const today = () => {
+    const d = new Date();
+    const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
+    return local.toISOString().slice(0, 10);
+  };
+
+  function message(text, type = "info") {
+    const el = $("appMessage");
+    el.textContent = text;
+    el.className = "notice " + (type === "error" ? "error" :
+      type === "success" ? "success" : "");
+    el.classList.remove("hidden");
+    window.scrollTo({top: 0, behavior: "smooth"});
+  }
+
+  function loginMessage(text) {
+    $("loginMessage").textContent = text;
+    $("loginMessage").classList.remove("hidden");
+  }
+
+  function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+      "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+    }[char]));
+  }
+
+  function category(task) {
+    if (task.status === "completed") return "completed";
+    if (task.status === "cancelled") return "cancelled";
+    if (task.due_date < today()) return "overdue";
+    if (task.due_date === today()) return "today";
+    return "upcoming";
+  }
+
+  function labelFor(task) {
+    const c = category(task);
+    return ({
+      overdue: "Overdue",
+      today: "Due today",
+      upcoming: "Upcoming",
+      completed: "Completed",
+      cancelled: "Cancelled"
+    })[c];
+  }
+
+  async function checkSession() {
+    const {data, error} = await db.auth.getSession();
+    if (error) throw error;
+    if (data.session) {
+      await enterApp(data.session.user);
+    } else {
+      showLogin();
+    }
+  }
+
+  function showLogin() {
+    $("loginSection").classList.remove("hidden");
+    $("appSection").classList.add("hidden");
+    $("logoutBtn").classList.add("hidden");
+  }
+
+  async function enterApp(user) {
+    currentUser = user;
+
+    const {data: team, error} = await db
+      .from("team_members")
+      .select("user_id,team_role,is_active")
+      .eq("user_id", user.id)
+      .maybeSingle();
+
+    if (error) throw error;
+
+    if (!team || !team.is_active ||
+        !["founder", "growth_partnerships"].includes(team.team_role)) {
+      await db.auth.signOut();
+      showLogin();
+      loginMessage("Access denied. This page is for authorised FoodShare partnership team members.");
+      return;
+    }
+
+    currentTeam = team;
+    $("loginSection").classList.add("hidden");
+    $("appSection").classList.remove("hidden");
+    $("logoutBtn").classList.remove("hidden");
+
+    await loadAll();
+  }
+
+  async function loadAll() {
+    $("taskList").innerHTML = '<div class="empty">Loading...</div>';
+
+    const [leadResult, memberResult, taskResult] = await Promise.all([
+      db.from("partnership_leads")
+        .select("id,organization_name,partner_type,city,status")
+        .order("organization_name"),
+      db.from("team_members")
+        .select("user_id,team_role,is_active")
+        .eq("is_active", true),
+      db.from("partnership_followups")
+        .select("*")
+        .order("due_date", {ascending: true})
+        .limit(1000)
+    ]);
+
+    if (leadResult.error) throw leadResult.error;
+    if (memberResult.error) throw memberResult.error;
+    if (taskResult.error) throw taskResult.error;
+
+    leads = leadResult.data || [];
+    members = memberResult.data || [];
+    followups = taskResult.data || [];
+
+    populateLeadSelect();
+    populateAssignees();
+    render();
+  }
+
+  function populateLeadSelect() {
+    $("leadSelect").innerHTML =
+      '<option value="">Select an organisation</option>' +
+      leads.map(l => `<option value="${l.id}">${escapeHTML(l.organization_name)}</option>`).join("");
+  }
+
+  function populateAssignees() {
+    $("assigneeSelect").innerHTML = members.map(m => {
+      const role = m.team_role === "founder" ? "Founder" : "Growth & Partnerships";
+      const selected = m.user_id === currentUser.id ? "selected" : "";
+      return `<option value="${m.user_id}" ${selected}>${role} · ${m.user_id === currentUser.id ? "You" : m.user_id.slice(0,8)}</option>`;
+    }).join("");
+  }
+
+  function render() {
+    const pending = followups.filter(t => t.status === "pending");
+    $("totalCount").textContent = pending.length;
+    $("overdueCount").textContent = pending.filter(t => category(t) === "overdue").length;
+    $("todayCount").textContent = pending.filter(t => category(t) === "today").length;
+    $("completedCount").textContent = followups.filter(t => t.status === "completed").length;
+
+    const filter = $("filterSelect").value;
+    const search = $("searchInput").value.trim().toLowerCase();
+
+    let visible = followups.filter(task => {
+      const cat = category(task);
+      if (filter === "all" && task.status !== "pending") return false;
+      if (filter !== "all" && cat !== filter) return false;
+
+      const lead = leads.find(l => l.id === task.lead_id);
+      const haystack = [
+        task.title, task.notes, lead?.organization_name, lead?.city
+      ].join(" ").toLowerCase();
+
+      return !search || haystack.includes(search);
+    });
+
+    if (!visible.length) {
+      $("taskList").innerHTML = '<div class="empty">No follow-ups found for this filter.</div>';
+      return;
+    }
+
+    $("taskList").innerHTML = visible.map(task => {
+      const lead = leads.find(l => l.id === task.lead_id);
+      const assignee = members.find(m => m.user_id === task.assigned_to);
+      const isFounder = currentTeam.team_role === "founder";
+      const canManage = isFounder || task.assigned_to === currentUser.id;
+      const date = new Date(task.due_date + "T00:00:00").toLocaleDateString("en-IN", {
+        day:"numeric", month:"short", year:"numeric"
+      });
+
+      return `
+        <article class="task">
+          <div class="task-main">
+            <span class="pill ${category(task)}">${labelFor(task)}</span>
+            <h3>${escapeHTML(task.title)}</h3>
+            <p><strong>Organisation:</strong> ${escapeHTML(lead?.organization_name || "Organisation unavailable")}</p>
+            <p><strong>Due:</strong> ${date}
+              · <strong>Assigned:</strong> ${assignee ?
+                (assignee.team_role === "founder" ? "Founder" : "Growth & Partnerships") :
+                "Team member"}
+            </p>
+            ${task.notes ? `<p>${escapeHTML(task.notes)}</p>` : ""}
+          </div>
+          <div class="task-actions">
+            ${task.status === "pending" && canManage ? `
+              <button class="primary" data-action="complete" data-id="${task.id}">Complete</button>
+              <button class="neutral" data-action="cancel" data-id="${task.id}">Cancel</button>
+            ` : ""}
+          </div>
+        </article>`;
+    }).join("");
+  }
+
+  $("loginForm").addEventListener("submit", async event => {
+    event.preventDefault();
+    $("loginBtn").disabled = true;
+    $("loginBtn").textContent = "Signing in...";
+
+    try {
+      const {data, error} = await db.auth.signInWithPassword({
+        email: $("email").value.trim(),
+        password: $("password").value
+      });
+      if (error) throw error;
+      await enterApp(data.user);
+    } catch (err) {
+      loginMessage(err.message || "Sign-in failed.");
+    } finally {
+      $("loginBtn").disabled = false;
+      $("loginBtn").textContent = "Sign in";
+    }
+  });
+
+  $("followupForm").addEventListener("submit", async event => {
+    event.preventDefault();
+    $("createBtn").disabled = true;
+    $("createBtn").textContent = "Saving...";
+
+    try {
+      const assignedTo = $("assigneeSelect").value;
+      if (!assignedTo) throw new Error("Select a team member.");
+
+      const {error} = await db.from("partnership_followups").insert({
+        lead_id: $("leadSelect").value,
+        title: $("taskTitle").value.trim(),
+        notes: $("taskNotes").value.trim() || null,
+        due_date: $("dueDate").value,
+        assigned_to: assignedTo,
+        created_by: currentUser.id
+      });
+
+      if (error) throw error;
+
+      $("followupForm").reset();
+      $("dueDate").value = today();
+      populateAssignees();
+      await loadAll();
+      message("Follow-up created successfully.", "success");
+    } catch (err) {
+      message(err.message || "Could not create follow-up.", "error");
+    } finally {
+      $("createBtn").disabled = false;
+      $("createBtn").textContent = "Create follow-up";
+    }
+  });
+
+  $("taskList").addEventListener("click", async event => {
+    const button = event.target.closest("button[data-action]");
+    if (!button) return;
+
+    const task = followups.find(t => t.id === button.dataset.id);
+    if (!task) return;
+
+    const isFounder = currentTeam.team_role === "founder";
+    if (!isFounder && task.assigned_to !== currentUser.id) {
+      message("You can only update follow-ups assigned to you.", "error");
+      return;
+    }
+
+    const action = button.dataset.action;
+    const updates = action === "complete"
+      ? {status:"completed", completed_at:new Date().toISOString()}
+      : {status:"cancelled", completed_at:null};
+
+    button.disabled = true;
+
+    try {
+      const {error} = await db.from("partnership_followups")
+        .update(updates)
+        .eq("id", task.id);
+
+      if (error) throw error;
+      await loadAll();
+      message(action === "complete" ? "Follow-up marked completed." : "Follow-up cancelled.", "success");
+    } catch (err) {
+      message(err.message || "Could not update follow-up.", "error");
+      button.disabled = false;
+    }
+  });
+
+  $("filterSelect").addEventListener("change", render);
+  $("searchInput").addEventListener("input", render);
+
+  $("refreshBtn").addEventListener("click", async () => {
+    try {
+      await loadAll();
+      message("Follow-ups refreshed.", "success");
+    } catch (err) {
+      message(err.message, "error");
+    }
+  });
+
+  $("logoutBtn").addEventListener("click", async () => {
+    await db.auth.signOut();
+    showLogin();
+  });
+
+  db.auth.onAuthStateChange((_event, session) => {
+    if (!session) showLogin();
+  });
+
+  $("dueDate").value = today();
+
+  checkSession().catch(err => {
+    showLogin();
+    loginMessage(err.message || "Unable to initialise the follow-up centre.");
+  });
+})();
+</script>
+</body>
+</html>
