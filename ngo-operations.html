@@ -1,0 +1,474 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FoodShare | NGO Operations</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/js/config.js"></script>
+<style>
+:root{
+  --bg:#f4f7f6;--surface:#fff;--text:#172b25;
+  --muted:#718078;--green:#16845b;--border:#e4ebe7;
+  --red:#b93636;--orange:#98600c;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);
+font-family:Arial,sans-serif}
+header{background:#102b24;color:white;padding:17px 5%;
+display:flex;justify-content:space-between;align-items:center;gap:12px}
+header a{color:white;text-decoration:none;margin-right:12px}
+.container{max-width:1050px;margin:30px auto;padding:0 16px}
+h1{margin:0 0 8px;font-size:27px}
+.subtitle{color:var(--muted);margin-bottom:22px}
+.panel,.operation{background:var(--surface);
+border:1px solid var(--border);border-radius:14px;
+padding:20px;margin-bottom:16px}
+input,textarea,button{font:inherit}
+input,textarea{width:100%;padding:12px;border:1px solid var(--border);
+border-radius:8px;margin:7px 0 14px}
+button{border:0;border-radius:8px;padding:11px 15px;
+cursor:pointer;font-weight:600}
+.primary{background:var(--green);color:white}
+.secondary{background:#edf1f5;color:#243044}
+button:disabled{opacity:.5;cursor:not-allowed}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);
+gap:12px;margin-bottom:20px}
+.stat{background:white;border:1px solid var(--border);
+border-radius:12px;padding:16px}
+.stat strong{display:block;font-size:25px;margin-top:6px}
+.muted{color:var(--muted);font-size:13px}
+.status{display:inline-block;padding:5px 9px;border-radius:20px;
+font-size:12px;font-weight:bold;background:#edf1f5}
+.status.approved,.status.distributed{background:#e4f5eb;color:#176d43}
+.status.scheduled{background:#fff3df;color:#98600c}
+.status.collected{background:#e8efff;color:#3159a6}
+.notice{padding:12px;border-radius:9px;background:#fff6e5;
+color:#80530b;margin-bottom:16px;line-height:1.5}
+.actions{display:flex;flex-wrap:wrap;gap:9px}
+.message{margin:12px 0;font-size:14px}
+.error{color:var(--red)}
+.success{color:var(--green)}
+.hidden{display:none!important}
+.empty{text-align:center;padding:30px;color:var(--muted)}
+hr{border:0;border-top:1px solid var(--border);margin:16px 0}
+@media(max-width:650px){
+ .grid{grid-template-columns:1fr}
+ header{padding:14px;flex-wrap:wrap}
+ .container{margin:20px auto}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <strong>FoodShare · NGO Portal</strong>
+  <div>
+    <a href="ngo-food.html">Find Food</a>
+    <button class="secondary hidden" id="logoutBtn">Logout</button>
+  </div>
+</header>
+
+<main class="container">
+  <h1>Rescue Operations</h1>
+  <p class="subtitle">
+    Manage approved requests, confirm collection and record distribution.
+  </p>
+
+  <section class="panel" id="loginPanel">
+    <h3>NGO Login</h3>
+    <p class="muted">Sign in using your verified FoodShare NGO account.</p>
+    <form id="loginForm">
+      <label>Email</label>
+      <input id="email" type="email" required autocomplete="email">
+      <label>Password</label>
+      <input id="password" type="password" required
+        autocomplete="current-password">
+      <button class="primary" type="submit">Login</button>
+    </form>
+    <p id="loginMessage" class="message"></p>
+  </section>
+
+  <section id="dashboard" class="hidden">
+    <div class="grid">
+      <div class="stat">
+        <span class="muted">Approved requests</span>
+        <strong id="totalCount">0</strong>
+      </div>
+      <div class="stat">
+        <span class="muted">Awaiting / scheduled</span>
+        <strong id="scheduledCount">0</strong>
+      </div>
+      <div class="stat">
+        <span class="muted">Collected</span>
+        <strong id="collectedCount">0</strong>
+      </div>
+    </div>
+
+    <div class="notice">
+      Confirm pickup only after your representative has physically
+      collected the food. Confirm distribution only after it has
+      actually been distributed.
+    </div>
+
+    <div id="message" class="message"></div>
+    <div id="operationList"></div>
+  </section>
+</main>
+
+<script>
+(() => {
+  const config = window.FOODSHARE_CONFIG;
+
+  if (!config?.supabaseUrl || !config?.supabaseKey) {
+    document.getElementById("loginMessage").textContent =
+      "Supabase configuration is missing.";
+    return;
+  }
+
+  const db = window.supabase.createClient(
+    config.supabaseUrl,
+    config.supabaseKey
+  );
+
+  const $ = id => document.getElementById(id);
+
+  let currentUser = null;
+  let claims = [];
+  let listings = [];
+  let operations = [];
+
+  function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+      "&":"&amp;","<":"&lt;",">":"&gt;",
+      '"':"&quot;","'":"&#39;"
+    })[char]);
+  }
+
+  function showMessage(message, type = "") {
+    $("message").className = "message " + type;
+    $("message").textContent = message;
+  }
+
+  function formatDate(value) {
+    if (!value) return "Not recorded";
+    const date = new Date(value);
+    return Number.isNaN(date.getTime())
+      ? "Not recorded"
+      : date.toLocaleString();
+  }
+
+  function label(value) {
+    return String(value || "unknown")
+      .replaceAll("_", " ")
+      .replace(/\b\w/g, c => c.toUpperCase());
+  }
+
+  function setAuthenticated(value) {
+    $("loginPanel").classList.toggle("hidden", value);
+    $("dashboard").classList.toggle("hidden", !value);
+    $("logoutBtn").classList.toggle("hidden", !value);
+  }
+
+  async function checkNGO() {
+    const {data:{user},error} = await db.auth.getUser();
+
+    if (error || !user) {
+      setAuthenticated(false);
+      return;
+    }
+
+    const {data:profile,error:profileError} = await db
+      .from("profiles")
+      .select("id,role")
+      .eq("id",user.id)
+      .maybeSingle();
+
+    if (profileError) throw profileError;
+
+    if (!profile || profile.role !== "ngo") {
+      throw new Error("This portal is only for NGO accounts.");
+    }
+
+    const {data:application,error:applicationError} = await db
+      .from("ngo_verification_applications")
+      .select("id,verification_status")
+      .eq("user_id",user.id)
+      .eq("verification_status","approved")
+      .limit(1);
+
+    if (applicationError) throw applicationError;
+
+    if (!application || application.length === 0) {
+      throw new Error("Your NGO verification is not approved yet.");
+    }
+
+    currentUser = user;
+    setAuthenticated(true);
+    await loadOperations();
+  }
+
+  async function loadOperations() {
+    showMessage("Loading your rescue operations...");
+
+    const {data:ownClaims,error:claimError} = await db
+      .from("food_claims")
+      .select("id,listing_id,status,message,created_at")
+      .eq("claimant_id",currentUser.id)
+      .eq("status","approved")
+      .order("created_at",{ascending:false});
+
+    if (claimError) throw claimError;
+
+    claims = ownClaims || [];
+
+    if (!claims.length) {
+      listings = [];
+      operations = [];
+      renderOperations();
+      showMessage("");
+      return;
+    }
+
+    const listingIds = [...new Set(claims.map(c => c.listing_id))];
+    const claimIds = claims.map(c => c.id);
+
+    const [listingResult,operationResult] = await Promise.all([
+      db.from("food_listings")
+        .select("id,title,quantity,servings,pickup_area,pickup_window")
+        .in("id",listingIds),
+      db.from("food_rescue_operations")
+        .select("claim_id,operation_status,collection_scheduled_at,pickup_notes,collected_at,distribution_confirmed_at,servings_distributed,distribution_notes")
+        .in("claim_id",claimIds)
+    ]);
+
+    if (listingResult.error) throw listingResult.error;
+    if (operationResult.error) throw operationResult.error;
+
+    listings = listingResult.data || [];
+    operations = operationResult.data || [];
+
+    renderOperations();
+    showMessage("");
+  }
+
+  function renderOperations() {
+    const listingMap = Object.fromEntries(
+      listings.map(item => [item.id,item])
+    );
+    const operationMap = Object.fromEntries(
+      operations.map(item => [item.claim_id,item])
+    );
+
+    const scheduled = operations.filter(o =>
+      ["awaiting_collection","scheduled"].includes(o.operation_status)
+    ).length;
+
+    const collected = operations.filter(o =>
+      o.operation_status === "collected"
+    ).length;
+
+    $("totalCount").textContent = claims.length;
+    $("scheduledCount").textContent = scheduled;
+    $("collectedCount").textContent = collected;
+
+    if (!claims.length) {
+      $("operationList").innerHTML =
+        '<div class="panel empty">No approved food requests yet.</div>';
+      return;
+    }
+
+    $("operationList").innerHTML = claims.map(claim => {
+      const listing = listingMap[claim.listing_id] || {};
+      const op = operationMap[claim.id];
+
+      if (!op) {
+        return `
+          <article class="operation">
+            <h3>${escapeHTML(listing.title || "Food donation")}</h3>
+            <p class="error">The operation record is missing.
+            Please contact FoodShare support.</p>
+            <p class="muted">Claim: ${escapeHTML(claim.id)}</p>
+          </article>`;
+      }
+
+      const status = op.operation_status;
+      let action = "";
+
+      if (status === "scheduled") {
+        action = `
+          <div class="actions">
+            <button class="primary"
+              data-action="pickup"
+              data-id="${escapeHTML(claim.id)}">
+              Confirm food collected
+            </button>
+          </div>`;
+      }
+
+      if (status === "collected") {
+        action = `
+          <div>
+            <label for="servings-${escapeHTML(claim.id)}">
+              Number of servings actually distributed
+            </label>
+            <input type="number" min="1" step="1"
+              id="servings-${escapeHTML(claim.id)}"
+              placeholder="Enter confirmed servings">
+            <label for="notes-${escapeHTML(claim.id)}">
+              Distribution notes
+            </label>
+            <textarea id="notes-${escapeHTML(claim.id)}"
+              rows="3"
+              placeholder="Briefly record the distribution details"></textarea>
+            <div class="actions">
+              <button class="primary"
+                data-action="distribution"
+                data-id="${escapeHTML(claim.id)}">
+                Confirm distribution
+              </button>
+            </div>
+          </div>`;
+      }
+
+      return `
+        <article class="operation">
+          <h3>${escapeHTML(listing.title || "Food donation")}</h3>
+          <span class="status ${escapeHTML(status)}">
+            ${escapeHTML(label(status))}
+          </span>
+          <p><strong>Quantity:</strong>
+            ${escapeHTML(listing.quantity || "Not specified")}</p>
+          <p><strong>Listed servings:</strong>
+            ${escapeHTML(listing.servings ?? "Not specified")}</p>
+          <p><strong>Pickup area:</strong>
+            ${escapeHTML(listing.pickup_area || "Not specified")}</p>
+          <p><strong>Pickup window:</strong>
+            ${escapeHTML(listing.pickup_window || "Not specified")}</p>
+          <p><strong>Donor collection notes:</strong>
+            ${escapeHTML(op.pickup_notes || "No additional instructions")}</p>
+          <p><strong>Scheduled collection:</strong>
+            ${escapeHTML(formatDate(op.collection_scheduled_at))}</p>
+          <p><strong>Pickup confirmation:</strong>
+            ${escapeHTML(formatDate(op.collected_at))}</p>
+          <p><strong>Distribution confirmation:</strong>
+            ${escapeHTML(formatDate(op.distribution_confirmed_at))}</p>
+          ${op.servings_distributed
+            ? `<p><strong>Servings distributed:</strong> ${escapeHTML(op.servings_distributed)}</p>`
+            : ""}
+          ${op.distribution_notes
+            ? `<p><strong>Distribution notes:</strong> ${escapeHTML(op.distribution_notes)}</p>`
+            : ""}
+          <hr>
+          ${action}
+          <p class="muted">Claim reference: ${escapeHTML(claim.id)}</p>
+        </article>`;
+    }).join("");
+  }
+
+  async function confirmPickup(claimId) {
+    if (!confirm(
+      "Confirm that your NGO has physically collected this food?"
+    )) return;
+
+    showMessage("Recording pickup confirmation...");
+
+    const {error} = await db.rpc("confirm_food_pickup", {
+      p_claim_id:claimId
+    });
+
+    if (error) throw error;
+
+    showMessage("Pickup confirmed successfully.","success");
+    await loadOperations();
+  }
+
+  async function confirmDistribution(claimId) {
+    const servings = Number(
+      $("servings-" + claimId).value
+    );
+    const notes = $("notes-" + claimId).value.trim();
+
+    if (!Number.isSafeInteger(servings) || servings <= 0) {
+      throw new Error("Enter a valid positive whole number of servings.");
+    }
+
+    if (!confirm(
+      "Confirm that this food has been distributed and record " +
+      servings + " servings?"
+    )) return;
+
+    showMessage("Recording distribution...");
+
+    const {error} = await db.rpc("confirm_food_distribution", {
+      p_claim_id:claimId,
+      p_servings_distributed:servings,
+      p_distribution_notes:notes || null
+    });
+
+    if (error) throw error;
+
+    showMessage("Distribution confirmed successfully.","success");
+    await loadOperations();
+  }
+
+  $("loginForm").addEventListener("submit",async event => {
+    event.preventDefault();
+    $("loginMessage").textContent = "Signing in...";
+
+    try {
+      const {error} = await db.auth.signInWithPassword({
+        email:$("email").value.trim(),
+        password:$("password").value
+      });
+
+      if (error) throw error;
+      await checkNGO();
+    } catch(error) {
+      $("loginMessage").textContent = error.message;
+    }
+  });
+
+  $("operationList").addEventListener("click",async event => {
+    const button = event.target.closest("button[data-action]");
+    if (!button) return;
+
+    const action = button.dataset.action;
+    const claimId = button.dataset.id;
+    button.disabled = true;
+
+    try {
+      if (action === "pickup") {
+        await confirmPickup(claimId);
+      } else if (action === "distribution") {
+        await confirmDistribution(claimId);
+      }
+    } catch(error) {
+      showMessage(error.message || "Operation failed.","error");
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  $("logoutBtn").addEventListener("click",async () => {
+    await db.auth.signOut();
+    currentUser = null;
+    setAuthenticated(false);
+  });
+
+  db.auth.onAuthStateChange((event) => {
+    if (event === "SIGNED_OUT") {
+      currentUser = null;
+      setAuthenticated(false);
+    }
+  });
+
+  checkNGO().catch(error => {
+    setAuthenticated(false);
+    $("loginMessage").textContent = error.message;
+  });
+})();
+</script>
+</body>
+</html>
