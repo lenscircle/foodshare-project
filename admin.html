@@ -1,120 +1,681 @@
-<!doctype html>
+
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#173f2d">
-  <meta name="description" content="Secure FoodShare founder administration workspace.">
-  <title>Founder Console | FoodShare</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/admin.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Founder Console | FoodShare</title>
+
+<style>
+:root {
+  --bg:#f5f7fb;
+  --nav:#111c35;
+  --accent:#157347;
+  --text:#18243b;
+  --muted:#64748b;
+  --border:#e2e8f0;
+}
+* { box-sizing:border-box; }
+body {
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:Arial, sans-serif;
+}
+button,input,textarea { font:inherit; }
+button { cursor:pointer; }
+.hidden { display:none!important; }
+header {
+  background:var(--nav);
+  color:white;
+  padding:18px 24px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+}
+header h1 { font-size:21px; margin:0; }
+header small { color:#cbd5e1; }
+.container {
+  max-width:1250px;
+  margin:auto;
+  padding:24px;
+}
+.card {
+  background:white;
+  border:1px solid var(--border);
+  border-radius:14px;
+  padding:22px;
+  margin-bottom:20px;
+}
+.login {
+  max-width:430px;
+  margin:60px auto;
+}
+h2 { margin-top:0; font-size:23px; }
+h3 { margin:0 0 12px; }
+p { line-height:1.5; }
+.muted { color:var(--muted); }
+input,textarea {
+  width:100%;
+  padding:12px;
+  margin:8px 0;
+  border:1px solid #cbd5e1;
+  border-radius:8px;
+}
+button {
+  border:0;
+  padding:11px 16px;
+  border-radius:8px;
+  background:var(--accent);
+  color:white;
+}
+button:disabled { opacity:.5; cursor:not-allowed; }
+.secondary { background:#334155; }
+.danger { background:#b42318; }
+nav {
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  margin-bottom:22px;
+}
+nav button { background:#e2e8f0; color:#172033; }
+nav button.active { background:var(--nav); color:white; }
+.stats {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(170px,1fr));
+  gap:15px;
+  margin-bottom:22px;
+}
+.stat {
+  background:white;
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:22px;
+}
+.stat strong { display:block; font-size:32px; margin-top:10px; }
+.table-wrap { overflow-x:auto; }
+table {
+  border-collapse:collapse;
+  width:100%;
+  font-size:14px;
+}
+th,td {
+  padding:13px;
+  text-align:left;
+  border-bottom:1px solid var(--border);
+  vertical-align:top;
+  overflow-wrap:anywhere;
+}
+th { color:#475569; background:#f8fafc; }
+.pill {
+  display:inline-block;
+  background:#e2e8f0;
+  padding:5px 9px;
+  border-radius:20px;
+  font-size:12px;
+}
+.pending { background:#fef3c7; }
+.approved { background:#dcfce7; }
+.rejected { background:#fee2e2; }
+.actions { display:flex; flex-wrap:wrap; gap:8px; }
+#notice { color:#b42318; white-space:pre-wrap; }
+dialog {
+  border:0;
+  border-radius:14px;
+  width:min(620px,95vw);
+  max-height:85vh;
+  overflow:auto;
+  padding:24px;
+}
+dialog::backdrop { background:#0008; }
+.detail {
+  border-bottom:1px solid var(--border);
+  padding:9px 0;
+  overflow-wrap:anywhere;
+}
+.detail small { display:block; color:var(--muted); }
+a { color:#2563eb; }
+@media(max-width:600px) {
+  .container { padding:14px; }
+  header { padding:16px; }
+  .card { padding:15px; }
+}
+</style>
 </head>
+
 <body>
-  <div class="admin-shell">
-    <aside class="sidebar" id="sidebar">
-      <a class="brand" href="index.html" aria-label="FoodShare public site">
-        <span class="brand-mark">f</span>
-        <span><strong>foodshare</strong><small>FOUNDER CONSOLE</small></span>
-      </a>
-      <div class="sidebar-label">WORKSPACE</div>
-      <nav class="side-nav" aria-label="Admin navigation">
-        <button class="nav-item active" data-view="overview"><span>▦</span> Overview</button>
-        <button class="nav-item" data-view="applications"><span>✓</span> NGO applications <b id="pendingBadge" class="nav-badge">0</b></button>
-        <button class="nav-item" data-view="users"><span>♙</span> Users</button>
-        <button class="nav-item" data-view="listings"><span>▤</span> Food listings</button>
-        <button class="nav-item" data-view="claims"><span>⇄</span> Food requests</button>
-        <button class="nav-item" data-view="team"><span>♧</span> Team access</button>
-      </nav>
-      <div class="sidebar-bottom">
-        <div class="secure-note"><span>●</span><div><strong>Founder access</strong><small>Restricted workspace</small></div></div>
-        <a href="index.html" class="back-link">← View public website</a>
+
+<header>
+  <div>
+    <h1>FoodShare</h1>
+    <small>Founder Administration Console</small>
+  </div>
+  <button id="logout" class="secondary hidden">
+    Sign out
+  </button>
+</header>
+
+<main class="container">
+
+<section id="login" class="card login">
+  <h2>Founder Login</h2>
+  <p class="muted">
+    Sign in with your existing FoodShare account.
+  </p>
+  <form id="loginForm">
+    <label>Email
+      <input id="email" type="email" required
+             autocomplete="username">
+    </label>
+    <label>Password
+      <input id="password" type="password" required
+             autocomplete="current-password">
+    </label>
+    <button type="submit" id="loginButton">
+      Sign in
+    </button>
+  </form>
+  <p id="loginError" role="alert"></p>
+</section>
+
+<section id="dashboard" class="hidden">
+
+  <h2>Founder Dashboard</h2>
+  <p class="muted" id="account"></p>
+
+  <nav id="navigation">
+    <button data-tab="overview" class="active">Overview</button>
+    <button data-tab="ngos">NGO Verification</button>
+    <button data-tab="users">Users</button>
+    <button data-tab="listings">Food Listings</button>
+    <button data-tab="claims">Food Requests</button>
+    <button data-tab="team">Team</button>
+  </nav>
+
+  <p id="notice" role="alert"></p>
+  <button id="refresh" class="secondary">Refresh Data</button>
+
+  <section id="overview" class="panel">
+    <div class="stats">
+      <div class="stat">Registered Users<strong id="sUsers">—</strong></div>
+      <div class="stat">NGO Applications<strong id="sNgos">—</strong></div>
+      <div class="stat">Pending Reviews<strong id="sPending">—</strong></div>
+      <div class="stat">Food Listings<strong id="sListings">—</strong></div>
+      <div class="stat">Food Requests<strong id="sClaims">—</strong></div>
+    </div>
+    <div class="card">
+      <h3>Operations Overview</h3>
+      <p class="muted">
+        Counts reflect records retrieved from Supabase.
+        Food listings are not automatically counted as
+        rescued or distributed meals.
+      </p>
+    </div>
+  </section>
+
+  <section id="ngos" class="panel hidden">
+    <div class="card">
+      <h3>NGO Verification Applications</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>Organisation</th>
+            <th>Contact</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr></thead>
+          <tbody id="ngoRows"></tbody>
+        </table>
       </div>
-    </aside>
+    </div>
+  </section>
 
-    <main class="main-panel">
-      <header class="topbar">
-        <button class="mobile-sidebar-toggle" id="sidebarToggle" aria-label="Toggle menu">☰</button>
-        <div><span class="top-eyebrow">FOODSHARE / ADMINISTRATION</span><h1 id="pageTitle">Overview</h1></div>
-        <div class="top-actions"><span class="live-dot">● Connected workspace</span><button class="btn btn-light" id="refreshButton">↻ Refresh</button><button class="btn btn-dark hidden" id="logoutButton">Log out</button></div>
-      </header>
+  <section id="users" class="panel hidden">
+    <div class="card">
+      <h3>Registered Users</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>Name</th><th>Role</th>
+            <th>Organisation</th><th>Joined</th>
+          </tr></thead>
+          <tbody id="userRows"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
 
-      <section class="login-wrap" id="loginPanel">
-        <div class="login-card">
-          <div class="login-icon">✳</div>
-          <div class="eyebrow">RESTRICTED ACCESS</div>
-          <h2>Founder sign in</h2>
-          <p>Sign in with the FoodShare account that has been explicitly assigned an active <code>founder</code> team membership.</p>
-          <form id="loginForm">
-            <label for="email">Email address</label><input id="email" type="email" autocomplete="username" required>
-            <label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required>
-            <button class="btn btn-primary full" id="loginSubmit" type="submit">Sign in to console <span>↗</span></button>
-            <p class="form-message" id="loginMessage" role="status"></p>
-          </form>
-          <small class="login-footnote">This page does not create admin accounts. Founder access is granted separately in Supabase.</small>
-        </div>
-      </section>
+  <section id="listings" class="panel hidden">
+    <div class="card">
+      <h3>Food Listings</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>Food</th><th>Quantity</th>
+            <th>Status</th><th>Created</th>
+          </tr></thead>
+          <tbody id="listingRows"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
 
-      <section class="access-denied hidden" id="deniedPanel">
-        <div class="denied-icon">!</div><h2>Founder access required</h2>
-        <p>This account is signed in, but it does not have an active founder membership. No administrative data has been loaded.</p>
-        <button class="btn btn-light" id="deniedLogout">Sign out</button>
-      </section>
+  <section id="claims" class="panel hidden">
+    <div class="card">
+      <h3>Food Requests</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>Listing ID</th><th>Requester ID</th>
+            <th>Status</th><th>Created</th>
+          </tr></thead>
+          <tbody id="claimRows"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
 
-      <section class="workspace hidden" id="workspace">
-        <div class="welcome-row"><div><div class="eyebrow">YOUR CONTROL CENTRE</div><h2 id="welcomeTitle">Welcome back.</h2><p>Monitor FoodShare activity and review organisation applications.</p></div><div class="date-chip" id="todayLabel"></div></div>
+  <section id="team" class="panel hidden">
+    <div class="card">
+      <h3>Internal Team Membership</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>User ID</th><th>Team Role</th>
+            <th>Active</th>
+          </tr></thead>
+          <tbody id="teamRows"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
 
-        <section class="view-panel active" id="view-overview">
-          <div class="stat-grid">
-            <article class="stat-card"><span class="stat-label">Registered users</span><strong id="statUsers">—</strong><small>All account profiles</small><span class="stat-icon">♙</span></article>
-            <article class="stat-card"><span class="stat-label">NGO applications</span><strong id="statApplications">—</strong><small><span id="statPending">—</span> awaiting review</small><span class="stat-icon">✓</span></article>
-            <article class="stat-card"><span class="stat-label">Food listings</span><strong id="statListings">—</strong><small>All recorded offers</small><span class="stat-icon">▤</span></article>
-            <article class="stat-card"><span class="stat-label">Food requests</span><strong id="statClaims">—</strong><small>All recorded requests</small><span class="stat-icon">⇄</span></article>
-          </div>
-          <div class="overview-grid">
-            <article class="panel-card"><div class="panel-heading"><div><span class="eyebrow">NEEDS ATTENTION</span><h3>Pending NGO applications</h3></div><button class="text-button" data-open-view="applications">View all →</button></div><div id="overviewApplications" class="compact-list"><div class="empty-state">Loading applications…</div></div></article>
-            <article class="panel-card"><div class="panel-heading"><div><span class="eyebrow">PLATFORM SNAPSHOT</span><h3>Recent activity</h3></div></div><div id="recentActivity" class="activity-list"><div class="empty-state">Loading activity…</div></div></article>
-          </div>
-          <div class="notice"><strong>Operational reminder</strong><span>Dashboard totals reflect records in Supabase. FoodShare should report food as rescued or distributed only after collection and distribution have been confirmed.</span></div>
-        </section>
+</section>
+</main>
 
-        <section class="view-panel" id="view-applications">
-          <div class="section-toolbar"><div><span class="eyebrow">PARTNER DUE DILIGENCE</span><h2>NGO applications</h2><p>Review organisation details and supporting documents before approving access.</p></div><select id="applicationFilter" aria-label="Filter applications"><option value="all">All statuses</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select></div>
-          <div id="applicationsList" class="application-list"><div class="empty-state">Loading applications…</div></div>
-        </section>
-
-        <section class="view-panel" id="view-users">
-          <div class="section-toolbar"><div><span class="eyebrow">ACCOUNT DIRECTORY</span><h2>Registered users</h2><p>Read-only view of FoodShare profiles. Account roles cannot be changed here.</p></div><input class="search-input" id="userSearch" placeholder="Search name, organisation or role…"></div>
-          <div class="table-wrap"><table><thead><tr><th>Name</th><th>Organisation</th><th>Role</th><th>Joined</th></tr></thead><tbody id="usersTable"><tr><td colspan="4" class="empty-state">Loading users…</td></tr></tbody></table></div>
-        </section>
-
-        <section class="view-panel" id="view-listings">
-          <div class="section-toolbar"><div><span class="eyebrow">DONATION ACTIVITY</span><h2>Food listings</h2><p>Monitor offers published on the platform. Private pickup details are intentionally excluded.</p></div><select id="listingFilter" aria-label="Filter listings"><option value="all">All statuses</option><option>available</option><option>reserved</option><option>completed</option><option>expired</option><option>cancelled</option></select></div>
-          <div class="table-wrap"><table><thead><tr><th>Food offer</th><th>Quantity</th><th>Pickup area</th><th>Status</th><th>Created</th></tr></thead><tbody id="listingsTable"><tr><td colspan="5" class="empty-state">Loading listings…</td></tr></tbody></table></div>
-        </section>
-
-        <section class="view-panel" id="view-claims">
-          <div class="section-toolbar"><div><span class="eyebrow">REQUEST ACTIVITY</span><h2>Food requests</h2><p>Monitor requests and their current status.</p></div><select id="claimFilter" aria-label="Filter requests"><option value="all">All statuses</option><option>pending</option><option>approved</option><option>rejected</option><option>withdrawn</option></select></div>
-          <div class="table-wrap"><table><thead><tr><th>Food listing</th><th>Claimant</th><th>Message</th><th>Status</th><th>Requested</th></tr></thead><tbody id="claimsTable"><tr><td colspan="5" class="empty-state">Loading requests…</td></tr></tbody></table></div>
-        </section>
-
-        <section class="view-panel" id="view-team">
-          <div class="section-toolbar"><div><span class="eyebrow">INTERNAL ACCESS</span><h2>Team access</h2><p>Review current internal memberships. Access provisioning remains an owner-only database action.</p></div></div>
-          <div class="team-callout"><strong>Security boundary</strong><p>Do not grant founder access to team members who only need partnership tools. Ishayu should receive the limited <code>growth_partnerships</code> role, not <code>founder</code>.</p></div>
-          <div class="table-wrap"><table><thead><tr><th>Account ID</th><th>Team role</th><th>Status</th><th>Added</th></tr></thead><tbody id="teamTable"><tr><td colspan="4" class="empty-state">Loading team…</td></tr></tbody></table></div>
-        </section>
-      </section>
-      <div class="toast" id="toast" role="status" aria-live="polite"></div>
-    </main>
+<dialog id="reviewDialog">
+  <h2 id="reviewTitle">NGO Application</h2>
+  <div id="reviewDetails"></div>
+  <label>
+    Review notes
+    <textarea id="reviewNotes" maxlength="1000"
+              rows="4"></textarea>
+  </label>
+  <p id="reviewError" role="alert"></p>
+  <div class="actions">
+    <button id="approve">Approve</button>
+    <button id="reject" class="danger">Reject</button>
+    <button id="closeReview" class="secondary">Close</button>
   </div>
+</dialog>
 
-  <div class="review-modal hidden" id="reviewModal" role="dialog" aria-modal="true" aria-labelledby="reviewTitle">
-    <div class="review-card"><button class="modal-close" id="closeReview" aria-label="Close">×</button><span class="eyebrow">APPLICATION REVIEW</span><h2 id="reviewTitle">Review NGO</h2><div id="reviewDetails"></div><label for="reviewNotes">Internal review notes (optional)</label><textarea id="reviewNotes" maxlength="1000" rows="3" placeholder="Record the reason for approval or rejection…"></textarea><div class="review-actions"><button class="btn btn-light" id="rejectApplication">Reject application</button><button class="btn btn-primary" id="approveApplication">Approve NGO</button></div><p class="form-message" id="reviewMessage" role="status"></p></div>
-  </div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/js/config.js"></script>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="assets/js/config.js"></script>
-  <script src="assets/js/admin.js"></script>
+<script>
+(() => {
+  "use strict";
+
+  const $ = id => document.getElementById(id);
+  const cfg = window.FOODSHARE_CONFIG || {};
+
+  const db = cfg.supabaseUrl && cfg.supabaseKey &&
+             window.supabase
+    ? window.supabase.createClient(
+        cfg.supabaseUrl, cfg.supabaseKey
+      )
+    : null;
+
+  let currentUser = null;
+  let applications = [];
+
+  function cell(value) {
+    const el = document.createElement("td");
+    el.textContent = value == null || value === ""
+      ? "—" : String(value);
+    return el;
+  }
+
+  function date(value) {
+    if (!value) return "—";
+    const d = new Date(value);
+    return isNaN(d.getTime())
+      ? "—" : d.toLocaleDateString("en-IN");
+  }
+
+  function setRows(id, data, columns) {
+    const tbody = $(id);
+    tbody.replaceChildren();
+
+    if (!data.length) {
+      const tr = document.createElement("tr");
+      const td = cell("No records found");
+      td.colSpan = columns.length;
+      tr.append(td);
+      tbody.append(tr);
+      return;
+    }
+
+    data.forEach(item => {
+      const tr = document.createElement("tr");
+      columns.forEach(fn => tr.append(cell(fn(item))));
+      tbody.append(tr);
+    });
+  }
+
+  function showLogin(message = "") {
+    $("login").classList.remove("hidden");
+    $("dashboard").classList.add("hidden");
+    $("logout").classList.add("hidden");
+    $("loginError").textContent = message;
+  }
+
+  function showDashboard() {
+    $("login").classList.add("hidden");
+    $("dashboard").classList.remove("hidden");
+    $("logout").classList.remove("hidden");
+    $("account").textContent =
+      "Signed in: " + currentUser.email;
+  }
+
+  async function verifyFounder(user) {
+    const { data, error } = await db
+      .from("team_members")
+      .select("team_role,is_active")
+      .eq("user_id", user.id)
+      .maybeSingle();
+
+    if (error) throw error;
+
+    return data?.team_role === "founder" &&
+           data?.is_active === true;
+  }
+
+  async function fetchTable(name) {
+    const { data, error } = await db
+      .from(name)
+      .select("*")
+      .order(
+        name === "ngo_verification_applications"
+          ? "submitted_at" : "created_at",
+        { ascending: false }
+      )
+      .limit(500);
+
+    if (error) {
+      // Some tables use no created_at column.
+      if (name === "team_members") {
+        const retry = await db.from(name).select("*")
+          .limit(500);
+        if (retry.error) throw retry.error;
+        return retry.data || [];
+      }
+      throw new Error(name + ": " + error.message);
+    }
+    return data || [];
+  }
+
+  async function loadData() {
+    $("notice").textContent = "";
+    $("refresh").disabled = true;
+
+    try {
+      const names = [
+        "profiles",
+        "ngo_verification_applications",
+        "food_listings",
+        "food_claims",
+        "team_members"
+      ];
+
+      const results = await Promise.all(
+        names.map(fetchTable)
+      );
+
+      const [users, ngos, listings, claims, team] = results;
+      applications = ngos;
+
+      $("sUsers").textContent = users.length;
+      $("sNgos").textContent = ngos.length;
+      $("sPending").textContent =
+        ngos.filter(n => n.verification_status === "pending").length;
+      $("sListings").textContent = listings.length;
+      $("sClaims").textContent = claims.length;
+
+      setRows("userRows", users, [
+        u => u.full_name,
+        u => u.role,
+        u => u.organization_name,
+        u => date(u.created_at)
+      ]);
+
+      setRows("listingRows", listings, [
+        l => l.title,
+        l => l.quantity,
+        l => l.status,
+        l => date(l.created_at)
+      ]);
+
+      setRows("claimRows", claims, [
+        c => c.listing_id,
+        c => c.claimant_id,
+        c => c.status,
+        c => date(c.created_at)
+      ]);
+
+      setRows("teamRows", team, [
+        t => t.user_id,
+        t => t.team_role,
+        t => t.is_active ? "Yes" : "No"
+      ]);
+
+      renderNgos();
+    } catch (err) {
+      $("notice").textContent = err.message;
+    } finally {
+      $("refresh").disabled = false;
+    }
+  }
+
+  function renderNgos() {
+    const tbody = $("ngoRows");
+    tbody.replaceChildren();
+
+    if (!applications.length) {
+      const tr = document.createElement("tr");
+      const td = cell("No NGO applications yet");
+      td.colSpan = 4;
+      tr.append(td);
+      tbody.append(tr);
+      return;
+    }
+
+    applications.forEach(app => {
+      const tr = document.createElement("tr");
+      tr.append(
+        cell(app.organization_name),
+        cell(app.contact_person),
+        cell(app.verification_status)
+      );
+
+      const td = document.createElement("td");
+      const button = document.createElement("button");
+      button.textContent = "Review";
+      button.addEventListener("click", () => openReview(app));
+      td.append(button);
+      tr.append(td);
+      tbody.append(tr);
+    });
+  }
+
+  async function openReview(app) {
+    $("reviewTitle").textContent = app.organization_name;
+    $("reviewDetails").replaceChildren();
+    $("reviewNotes").value = app.review_notes || "";
+    $("reviewError").textContent = "";
+
+    const fields = [
+      ["Registration number", app.registration_number],
+      ["Contact", app.contact_person],
+      ["Email", app.official_email],
+      ["Phone", app.phone],
+      ["Address", app.address],
+      ["Website", app.website],
+      ["Status", app.verification_status],
+      ["Submitted", date(app.submitted_at)]
+    ];
+
+    fields.forEach(([label, value]) => {
+      const div = document.createElement("div");
+      div.className = "detail";
+
+      const small = document.createElement("small");
+      small.textContent = label;
+
+      const strong = document.createElement("strong");
+      strong.textContent = value || "—";
+
+      div.append(small, strong);
+      $("reviewDetails").append(div);
+    });
+
+    if (app.document_path) {
+      const { data, error } = await db.storage
+        .from("ngo-verification-documents")
+        .createSignedUrl(app.document_path, 120);
+
+      if (!error && data?.signedUrl) {
+        const a = document.createElement("a");
+        a.href = data.signedUrl;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        a.textContent = "View supporting document";
+        $("reviewDetails").append(a);
+      } else {
+        const p = document.createElement("p");
+        p.textContent = "Supporting document unavailable.";
+        $("reviewDetails").append(p);
+      }
+    }
+
+    const pending = app.verification_status === "pending";
+    $("approve").disabled = !pending;
+    $("reject").disabled = !pending;
+
+    $("approve").onclick = () => decide(app.id, "approved");
+    $("reject").onclick = () => decide(app.id, "rejected");
+
+    $("reviewDialog").showModal();
+  }
+
+  async function decide(id, decision) {
+    if (!confirm("Confirm NGO application: " + decision + "?"))
+      return;
+
+    $("approve").disabled = true;
+    $("reject").disabled = true;
+    $("reviewError").textContent = "";
+
+    const { error } = await db.rpc(
+      "review_ngo_application",
+      {
+        p_application_id: id,
+        p_decision: decision,
+        p_review_notes: $("reviewNotes").value.trim() || null
+      }
+    );
+
+    if (error) {
+      $("reviewError").textContent = error.message;
+      $("approve").disabled = false;
+      $("reject").disabled = false;
+      return;
+    }
+
+    $("reviewDialog").close();
+    await loadData();
+  }
+
+  $("loginForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    if (!db) return showLogin("Supabase configuration missing.");
+
+    $("loginButton").disabled = true;
+    $("loginError").textContent = "";
+
+    try {
+      const { data, error } = await db.auth.signInWithPassword({
+        email: $("email").value.trim(),
+        password: $("password").value
+      });
+
+      if (error) throw error;
+
+      if (!await verifyFounder(data.user)) {
+        await db.auth.signOut();
+        throw new Error("This account does not have founder access.");
+      }
+
+      currentUser = data.user;
+      showDashboard();
+      await loadData();
+    } catch (err) {
+      showLogin(err.message);
+    } finally {
+      $("loginButton").disabled = false;
+    }
+  });
+
+  $("logout").addEventListener("click", async () => {
+    await db.auth.signOut();
+    currentUser = null;
+    showLogin();
+  });
+
+  $("closeReview").addEventListener("click",
+    () => $("reviewDialog").close());
+
+  $("refresh").addEventListener("click", loadData);
+
+  document.querySelectorAll("[data-tab]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-tab]")
+        .forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+
+      document.querySelectorAll(".panel")
+        .forEach(p => p.classList.add("hidden"));
+      $(btn.dataset.tab).classList.remove("hidden");
+    });
+  });
+
+  async function initialize() {
+    if (!db) {
+      showLogin("Supabase configuration missing.");
+      return;
+    }
+
+    const { data, error } = await db.auth.getUser();
+    if (error || !data.user) return showLogin();
+
+    try {
+      if (!await verifyFounder(data.user)) {
+        await db.auth.signOut();
+        return showLogin("Founder access required.");
+      }
+
+      currentUser = data.user;
+      showDashboard();
+      await loadData();
+    } catch (err) {
+      showLogin(err.message);
+    }
+  }
+
+  initialize();
+})();
+</script>
+
 </body>
 </html>
