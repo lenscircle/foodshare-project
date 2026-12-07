@@ -1,0 +1,440 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FoodShare | Volunteer Portal</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/js/config.js"></script>
+<style>
+:root{
+ --green:#16845b;--dark:#102b24;--bg:#f4f7f6;
+ --border:#e3ebe6;--muted:#718078;--red:#b42318;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font-family:Arial,sans-serif;color:#1c3028}
+header{background:var(--dark);color:white;padding:17px 5%;display:flex;justify-content:space-between;align-items:center}
+header a{color:white;text-decoration:none}
+main{max-width:950px;margin:30px auto;padding:0 16px}
+h1{margin:0 0 8px;font-size:28px}
+.subtitle{color:var(--muted);line-height:1.5}
+.card{background:white;border:1px solid var(--border);border-radius:13px;padding:20px;margin:18px 0}
+h2{font-size:19px;margin:0 0 15px}
+label{display:block;font-size:13px;font-weight:700;margin-top:13px}
+input,textarea,select{width:100%;padding:12px;border:1px solid var(--border);border-radius:8px;margin:7px 0 4px;font:inherit}
+textarea{min-height:80px;resize:vertical}
+button{border:0;border-radius:8px;padding:11px 16px;font-weight:700;cursor:pointer}
+.primary{background:var(--green);color:white}
+.secondary{background:#edf2ef;color:#244338}
+.danger{background:#fff0ef;color:var(--red)}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:15px}
+.message{font-size:13px;color:var(--muted);line-height:1.5}
+.error{color:var(--red)}
+.success{color:var(--green)}
+.hidden{display:none!important}
+.item{border:1px solid var(--border);border-radius:10px;padding:15px;margin:12px 0}
+.item h3{margin:0 0 8px;font-size:16px}
+.pill{display:inline-block;border-radius:30px;padding:5px 10px;background:#edf2ef;font-size:12px;font-weight:700}
+.status-approved{background:#e4f7ed;color:#126b45}
+.status-pending{background:#fff4dc;color:#8b5a00}
+.status-rejected,.status-declined{background:#fff0ef;color:#b42318}
+.status-accepted{background:#e4f7ed;color:#126b45}
+.status-assigned{background:#edf2ff;color:#344c9a}
+.topline{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+footer{text-align:center;color:var(--muted);padding:25px;font-size:12px}
+</style>
+</head>
+<body>
+
+<header>
+ <strong>FoodShare · Volunteer Network</strong>
+ <a href="index.html">Main website</a>
+</header>
+
+<main>
+ <h1>Volunteer Portal</h1>
+ <p class="subtitle">Join local food-rescue efforts and support responsible food collection and distribution.</p>
+
+ <section id="authSection" class="card">
+  <h2>Volunteer account</h2>
+  <div id="signupFields">
+   <label>Full name</label>
+   <input id="signupName" placeholder="Your full name">
+
+   <label>Email address</label>
+   <input id="signupEmail" type="email" placeholder="you@example.com">
+
+   <label>Password</label>
+   <input id="signupPassword" type="password" minlength="8" placeholder="At least 8 characters">
+
+   <div class="actions">
+    <button class="primary" id="signupBtn">Create account</button>
+   </div>
+  </div>
+
+  <div style="border-top:1px solid #e3ebe6;margin:20px 0"></div>
+
+  <h2>Already registered?</h2>
+  <label>Email address</label>
+  <input id="loginEmail" type="email" placeholder="Email">
+
+  <label>Password</label>
+  <input id="loginPassword" type="password" placeholder="Password">
+
+  <div class="actions">
+   <button class="primary" id="loginBtn">Login</button>
+  </div>
+  <p class="message" id="authMessage"></p>
+ </section>
+
+ <section id="dashboard" class="hidden">
+  <div class="card">
+   <div class="topline">
+    <div>
+     <h2 id="welcome">Welcome</h2>
+     <p class="message">Your FoodShare volunteer account</p>
+    </div>
+    <button class="secondary" id="logoutBtn">Logout</button>
+   </div>
+  </div>
+
+  <div id="applicationSection" class="card">
+   <h2>Volunteer application</h2>
+   <div id="applicationStatus" class="message"></div>
+
+   <form id="applicationForm">
+    <label>Full name *</label>
+    <input id="fullName" required>
+
+    <label>Email *</label>
+    <input id="email" type="email" required>
+
+    <label>Phone number *</label>
+    <input id="phone" type="tel" required>
+
+    <label>City *</label>
+    <input id="city" required placeholder="Your city">
+
+    <label>Availability</label>
+    <select id="availability">
+     <option value="">Select availability</option>
+     <option>Weekdays</option>
+     <option>Weekends</option>
+     <option>Both weekdays and weekends</option>
+     <option>Flexible</option>
+    </select>
+
+    <label>Skills or experience</label>
+    <textarea id="skills" placeholder="Organisation, coordination, communication, logistics, etc."></textarea>
+
+    <label>Transport availability</label>
+    <select id="transport">
+     <option value="">Select</option>
+     <option value="Two-wheeler">Two-wheeler</option>
+     <option value="Car">Car</option>
+     <option value="Public transport">Public transport</option>
+     <option value="Walking">Walking</option>
+     <option value="No transport">No transport</option>
+    </select>
+
+    <div class="actions">
+     <button class="primary" id="submitApplication" type="submit">Submit application</button>
+    </div>
+   </form>
+   <p class="message" id="applicationMessage"></p>
+  </div>
+
+  <div class="card">
+   <h2>My assignments</h2>
+   <p class="message">Assignments are displayed after they are created by the FoodShare team.</p>
+   <div id="assignmentsList">Loading assignments...</div>
+  </div>
+ </section>
+</main>
+
+<footer>FoodShare · Volunteer Network</footer>
+
+<script>
+(() => {
+ const $ = id => document.getElementById(id);
+ const config = window.FOODSHARE_CONFIG;
+
+ if (!config?.supabaseUrl || !config?.supabaseKey) {
+   $("authMessage").textContent = "Supabase configuration is missing.";
+   $("authMessage").className = "message error";
+   return;
+ }
+
+ const db = window.supabase.createClient(
+   config.supabaseUrl,
+   config.supabaseKey
+ );
+
+ let currentUser = null;
+ let currentApplication = null;
+
+ function message(id,text,type="message") {
+   $(id).textContent = text;
+   $(id).className = "message " + type;
+ }
+
+ function statusClass(status) {
+   return "pill status-" + String(status || "").toLowerCase();
+ }
+
+ async function signup() {
+   const name = $("signupName").value.trim();
+   const email = $("signupEmail").value.trim();
+   const password = $("signupPassword").value;
+
+   if (!name || !email || password.length < 8) {
+     message("authMessage","Enter your name, email and a password of at least 8 characters.","error");
+     return;
+   }
+
+   $("signupBtn").disabled = true;
+
+   try {
+     const {data,error} = await db.auth.signUp({
+       email,
+       password,
+       options:{
+         data:{
+           full_name:name,
+           account_type:"volunteer"
+         }
+       }
+     });
+
+     if (error) throw error;
+
+     if (data.session) {
+       await initialise(data.session.user);
+     } else {
+       message("authMessage","Account created. Check your email for the confirmation link, then log in.");
+     }
+   } catch(error) {
+     message("authMessage",error.message,"error");
+   } finally {
+     $("signupBtn").disabled = false;
+   }
+ }
+
+ async function login() {
+   const email = $("loginEmail").value.trim();
+   const password = $("loginPassword").value;
+
+   try {
+     const {data,error} = await db.auth.signInWithPassword({email,password});
+     if (error) throw error;
+     await initialise(data.user);
+   } catch(error) {
+     message("authMessage",error.message,"error");
+   }
+ }
+
+ async function initialise(user) {
+   currentUser = user;
+   $("authSection").classList.add("hidden");
+   $("dashboard").classList.remove("hidden");
+   $("welcome").textContent = "Welcome, " +
+     (user.user_metadata?.full_name || user.email);
+
+   $("fullName").value = user.user_metadata?.full_name || "";
+   $("email").value = user.email || "";
+
+   await loadApplication();
+   await loadAssignments();
+ }
+
+ async function loadApplication() {
+   const {data,error} = await db
+     .from("volunteer_applications")
+     .select("*")
+     .eq("user_id",currentUser.id)
+     .maybeSingle();
+
+   if (error) {
+     message("applicationStatus","Could not load your application: "+error.message,"error");
+     return;
+   }
+
+   currentApplication = data;
+
+   if (!data) {
+     $("applicationForm").classList.remove("hidden");
+     $("applicationStatus").textContent = "You have not submitted an application yet.";
+     return;
+   }
+
+   $("applicationForm").classList.add("hidden");
+   $("applicationStatus").innerHTML =
+     "Application status: <span class='"+statusClass(data.application_status)+"'>"+
+     escapeHTML(data.application_status.toUpperCase())+"</span>";
+
+   if (data.review_notes) {
+     const note = document.createElement("p");
+     note.className = "message";
+     note.textContent = "Review note: " + data.review_notes;
+     $("applicationStatus").appendChild(note);
+   }
+ }
+
+ function escapeHTML(value) {
+   return String(value ?? "").replace(/[&<>"']/g,c=>({
+     "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+   })[c]);
+ }
+
+ async function submitApplication(event) {
+   event.preventDefault();
+
+   if (currentApplication) {
+     message("applicationMessage","An application already exists for this account.","error");
+     return;
+   }
+
+   const payload = {
+     user_id:currentUser.id,
+     full_name:$("fullName").value.trim(),
+     email:$("email").value.trim(),
+     phone:$("phone").value.trim(),
+     city:$("city").value.trim(),
+     availability:$("availability").value || null,
+     skills:$("skills").value.trim() || null,
+     transport_mode:$("transport").value || null,
+     application_status:"pending"
+   };
+
+   if (!payload.full_name || !payload.email || !payload.phone || !payload.city) {
+     message("applicationMessage","Complete all required fields.","error");
+     return;
+   }
+
+   $("submitApplication").disabled = true;
+
+   try {
+     const {error} = await db
+       .from("volunteer_applications")
+       .insert(payload);
+
+     if (error) throw error;
+
+     message("applicationMessage","Application submitted successfully.","success");
+     await loadApplication();
+   } catch(error) {
+     message("applicationMessage",error.message,"error");
+   } finally {
+     $("submitApplication").disabled = false;
+   }
+ }
+
+ async function loadAssignments() {
+   const container = $("assignmentsList");
+   container.textContent = "Loading assignments...";
+
+   const {data,error} = await db
+     .from("volunteer_assignments")
+     .select("id,assignment_role,assignment_status,scheduled_at,instructions,created_at")
+     .eq("volunteer_user_id",currentUser.id)
+     .order("created_at",{ascending:false});
+
+   if (error) {
+     container.textContent = "Unable to load assignments: " + error.message;
+     return;
+   }
+
+   if (!data.length) {
+     container.textContent = "No assignments yet.";
+     return;
+   }
+
+   container.innerHTML = "";
+
+   data.forEach(item => {
+     const card = document.createElement("div");
+     card.className = "item";
+
+     const title = document.createElement("h3");
+     title.textContent = item.assignment_role.replaceAll("_"," ").replace(/\b\w/g,c=>c.toUpperCase());
+
+     const status = document.createElement("span");
+     status.className = statusClass(item.assignment_status);
+     status.textContent = item.assignment_status.toUpperCase();
+
+     const schedule = document.createElement("p");
+     schedule.className = "message";
+     schedule.textContent = item.scheduled_at
+       ? "Scheduled: " + new Date(item.scheduled_at).toLocaleString()
+       : "Schedule to be confirmed.";
+
+     const instructions = document.createElement("p");
+     instructions.className = "message";
+     instructions.textContent = item.instructions || "No additional instructions.";
+
+     card.append(title,status,schedule,instructions);
+
+     if (item.assignment_status === "assigned") {
+       const actions = document.createElement("div");
+       actions.className = "actions";
+
+       const accept = document.createElement("button");
+       accept.className = "primary";
+       accept.textContent = "Accept";
+
+       const decline = document.createElement("button");
+       decline.className = "danger";
+       decline.textContent = "Decline";
+
+       accept.addEventListener("click",()=>respond(item.id,"accepted",accept,decline));
+       decline.addEventListener("click",()=>respond(item.id,"declined",accept,decline));
+
+       actions.append(accept,decline);
+       card.append(actions);
+     }
+
+     container.append(card);
+   });
+ }
+
+ async function respond(id,response,accept,decline) {
+   accept.disabled = true;
+   decline.disabled = true;
+
+   try {
+     const {error} = await db.rpc("respond_to_volunteer_assignment",{
+       p_assignment_id:id,
+       p_response:response
+     });
+
+     if (error) throw error;
+
+     await loadAssignments();
+   } catch(error) {
+     alert(error.message);
+     accept.disabled = false;
+     decline.disabled = false;
+   }
+ }
+
+ async function logout() {
+   await db.auth.signOut();
+   currentUser = null;
+   currentApplication = null;
+   $("dashboard").classList.add("hidden");
+   $("authSection").classList.remove("hidden");
+ }
+
+ $("signupBtn").addEventListener("click",signup);
+ $("loginBtn").addEventListener("click",login);
+ $("logoutBtn").addEventListener("click",logout);
+ $("applicationForm").addEventListener("submit",submitApplication);
+
+ db.auth.getSession().then(({data})=>{
+   if (data.session) initialise(data.session.user);
+ });
+})();
+</script>
+</body>
+</html>
