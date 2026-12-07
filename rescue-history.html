@@ -1,0 +1,355 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FoodShare | Rescue History</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/js/config.js"></script>
+<style>
+:root{
+  --green:#16845b;--dark:#102b24;--bg:#f4f7f6;
+  --text:#172b25;--muted:#718078;--border:#e4ebe7;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);
+font-family:Arial,sans-serif}
+header{background:var(--dark);color:white;padding:17px 5%;
+display:flex;justify-content:space-between;align-items:center;gap:12px}
+header a{color:white;text-decoration:none}
+.container{max-width:950px;margin:30px auto;padding:0 16px}
+h1{margin:0 0 8px;font-size:27px}
+.subtitle{color:var(--muted);line-height:1.5;margin-bottom:22px}
+.panel,.rescue{background:white;border:1px solid var(--border);
+border-radius:14px;padding:20px;margin-bottom:16px}
+input,button{font:inherit}
+input{width:100%;padding:12px;border:1px solid var(--border);
+border-radius:8px;margin:7px 0 14px}
+button{border:0;border-radius:8px;padding:11px 15px;
+cursor:pointer;font-weight:600}
+.primary{background:var(--green);color:white}
+.secondary{background:#edf1f5;color:#243044}
+.hidden{display:none!important}
+.message{margin:12px 0;font-size:14px}
+.error{color:#b93636}
+.success{color:var(--green)}
+.muted{color:var(--muted);font-size:13px}
+.rescue h3{margin:0 0 8px}
+.status{display:inline-block;padding:5px 9px;border-radius:20px;
+background:#e4f5eb;color:#176d43;font-size:12px;font-weight:bold}
+.timeline{margin:20px 0 5px;padding-left:22px;
+border-left:2px solid #dce8e1}
+.event{position:relative;padding:0 0 22px 12px}
+.event:last-child{padding-bottom:0}
+.dot{position:absolute;left:-29px;top:3px;width:12px;height:12px;
+border-radius:50%;background:var(--green);border:2px solid white;
+box-shadow:0 0 0 1px var(--green)}
+.event h4{margin:0 0 5px;font-size:15px}
+.event p{margin:4px 0;line-height:1.5;font-size:13px}
+.details{background:#f7f9f8;border-radius:8px;padding:10px;
+margin-top:8px;overflow-wrap:anywhere}
+.empty{text-align:center;padding:30px;color:var(--muted)}
+@media(max-width:600px){
+ header{padding:14px;flex-wrap:wrap}
+ .container{margin:20px auto}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <strong>FoodShare · Rescue History</strong>
+  <div>
+    <a href="index.html">Home</a>
+    <button class="secondary hidden" id="logout">Logout</button>
+  </div>
+</header>
+
+<main class="container">
+  <h1>Rescue Activity Timeline</h1>
+  <p class="subtitle">
+    Follow the recorded progress of food requests, collection
+    and distribution.
+  </p>
+
+  <section class="panel" id="loginPanel">
+    <h3>Sign in to FoodShare</h3>
+    <form id="loginForm">
+      <label>Email address</label>
+      <input type="email" id="email" required autocomplete="email">
+      <label>Password</label>
+      <input type="password" id="password" required
+        autocomplete="current-password">
+      <button class="primary" type="submit">Login</button>
+    </form>
+    <p id="loginMessage" class="message"></p>
+  </section>
+
+  <section id="dashboard" class="hidden">
+    <div id="message" class="message"></div>
+    <div id="history"></div>
+  </section>
+</main>
+
+<script>
+(() => {
+  const config = window.FOODSHARE_CONFIG;
+  const $ = id => document.getElementById(id);
+
+  if (!config?.supabaseUrl || !config?.supabaseKey) {
+    $("loginMessage").textContent =
+      "Supabase configuration is missing.";
+    return;
+  }
+
+  const db = window.supabase.createClient(
+    config.supabaseUrl,
+    config.supabaseKey
+  );
+
+  let user = null;
+
+  function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, c => ({
+      "&":"&amp;","<":"&lt;",">":"&gt;",
+      '"':"&quot;","'":"&#39;"
+    })[c]);
+  }
+
+  function formatDate(value) {
+    if (!value) return "Not recorded";
+    const date = new Date(value);
+    return Number.isNaN(date.getTime())
+      ? "Not recorded"
+      : date.toLocaleString();
+  }
+
+  function readableEvent(value) {
+    const names = {
+      claim_submitted:"Food request submitted",
+      claim_approved:"Food request approved",
+      claim_rejected:"Food request rejected",
+      claim_status_changed:"Request status changed",
+      operation_created:"Rescue operation created",
+      collection_scheduled:"Collection scheduled",
+      collection_rescheduled:"Collection rescheduled",
+      pickup_confirmed:"Food pickup confirmed",
+      distribution_confirmed:"Food distribution confirmed",
+      operation_status_changed:"Operation status changed"
+    };
+    return names[value] || value.replaceAll("_"," ");
+  }
+
+  function setLoggedIn(value) {
+    $("loginPanel").classList.toggle("hidden",value);
+    $("dashboard").classList.toggle("hidden",!value);
+    $("logout").classList.toggle("hidden",!value);
+  }
+
+  function showMessage(value,type="") {
+    $("message").className = "message " + type;
+    $("message").textContent = value;
+  }
+
+  async function loadHistory() {
+    showMessage("Loading rescue history...");
+
+    const {data:profile,error:profileError} = await db
+      .from("profiles")
+      .select("id,role")
+      .eq("id",user.id)
+      .maybeSingle();
+
+    if (profileError) throw profileError;
+    if (!profile) throw new Error("Your FoodShare profile was not found.");
+
+    let claimQuery = db
+      .from("food_claims")
+      .select("id,listing_id,claimant_id,status,created_at")
+      .order("created_at",{ascending:false});
+
+    if (profile.role === "ngo" || profile.role === "recipient") {
+      claimQuery = claimQuery.eq("claimant_id",user.id);
+    } else if (profile.role === "donor") {
+      const {data:ownListings,error} = await db
+        .from("food_listings")
+        .select("id,title")
+        .eq("donor_id",user.id);
+
+      if (error) throw error;
+
+      const listingMap = Object.fromEntries(
+        (ownListings || []).map(x => [x.id,x.title])
+      );
+
+      const listingIds = (ownListings || []).map(x => x.id);
+
+      if (!listingIds.length) {
+        $("history").innerHTML =
+          '<div class="panel empty">No rescue activity found yet.</div>';
+        showMessage("");
+        return;
+      }
+
+      claimQuery = claimQuery.in("listing_id",listingIds);
+
+      window.foodshareListingMap = listingMap;
+    } else {
+      throw new Error("Your account does not have access to rescue history.");
+    }
+
+    const {data:claims,error:claimError} = await claimQuery;
+    if (claimError) throw claimError;
+
+    if (!claims || !claims.length) {
+      $("history").innerHTML =
+        '<div class="panel empty">No rescue activity found yet.</div>';
+      showMessage("");
+      return;
+    }
+
+    const claimIds = claims.map(c => c.id);
+    const listingIds = [...new Set(claims.map(c => c.listing_id))];
+
+    const [eventsResult,listingsResult] = await Promise.all([
+      db.from("food_rescue_events")
+        .select("id,claim_id,event_type,event_details,event_at")
+        .in("claim_id",claimIds)
+        .order("event_at",{ascending:false}),
+      db.from("food_listings")
+        .select("id,title")
+        .in("id",listingIds)
+    ]);
+
+    if (eventsResult.error) throw eventsResult.error;
+    if (listingsResult.error) throw listingsResult.error;
+
+    const eventMap = {};
+    (eventsResult.data || []).forEach(event => {
+      if (!eventMap[event.claim_id]) eventMap[event.claim_id] = [];
+      eventMap[event.claim_id].push(event);
+    });
+
+    const listingMap = Object.fromEntries(
+      (listingsResult.data || []).map(item => [item.id,item.title])
+    );
+
+    $("history").innerHTML = claims.map(claim => {
+      const events = eventMap[claim.id] || [];
+
+      const timeline = events.length
+        ? events.map(event => {
+            const details = event.event_details || {};
+            const safeDetails = [];
+
+            if (details.previous_status || details.new_status) {
+              safeDetails.push(
+                "Status: " + (details.previous_status || "—") +
+                " → " + (details.new_status || "—")
+              );
+            }
+
+            if (details.collection_scheduled_at) {
+              safeDetails.push(
+                "Collection: " + formatDate(details.collection_scheduled_at)
+              );
+            }
+
+            if (details.collected_at) {
+              safeDetails.push(
+                "Pickup: " + formatDate(details.collected_at)
+              );
+            }
+
+            if (details.distribution_confirmed_at) {
+              safeDetails.push(
+                "Distribution: " +
+                formatDate(details.distribution_confirmed_at)
+              );
+            }
+
+            if (details.servings_distributed) {
+              safeDetails.push(
+                "Servings distributed: " + details.servings_distributed
+              );
+            }
+
+            return `
+              <div class="event">
+                <span class="dot"></span>
+                <h4>${escapeHTML(readableEvent(event.event_type))}</h4>
+                <p>${escapeHTML(formatDate(event.event_at))}</p>
+                ${safeDetails.length
+                  ? `<div class="details">${safeDetails.map(x =>
+                    `<p>${escapeHTML(x)}</p>`).join("")}</div>`
+                  : ""}
+              </div>`;
+          }).join("")
+        : '<p class="muted">No activity events have been recorded for this request yet. Events begin recording after this feature is installed.</p>';
+
+      return `
+        <article class="rescue">
+          <h3>${escapeHTML(listingMap[claim.listing_id] || "Food donation")}</h3>
+          <span class="status">${escapeHTML(claim.status)}</span>
+          <p class="muted">Request created: ${escapeHTML(formatDate(claim.created_at))}</p>
+          <p class="muted">Claim reference: ${escapeHTML(claim.id)}</p>
+          <div class="timeline">${timeline}</div>
+        </article>`;
+    }).join("");
+
+    showMessage("Rescue history loaded successfully.","success");
+  }
+
+  $("loginForm").addEventListener("submit",async event => {
+    event.preventDefault();
+    $("loginMessage").textContent = "Signing in...";
+
+    try {
+      const {error} = await db.auth.signInWithPassword({
+        email:$("email").value.trim(),
+        password:$("password").value
+      });
+
+      if (error) throw error;
+
+      await checkSession();
+    } catch(error) {
+      $("loginMessage").textContent = error.message;
+    }
+  });
+
+  async function checkSession() {
+    const {data:{user:current},error} = await db.auth.getUser();
+
+    if (error || !current) {
+      setLoggedIn(false);
+      return;
+    }
+
+    user = current;
+    setLoggedIn(true);
+    await loadHistory();
+  }
+
+  $("logout").addEventListener("click",async () => {
+    await db.auth.signOut();
+    user = null;
+    setLoggedIn(false);
+  });
+
+  db.auth.onAuthStateChange(event => {
+    if (event === "SIGNED_OUT") {
+      user = null;
+      setLoggedIn(false);
+    }
+  });
+
+  checkSession().catch(error => {
+    setLoggedIn(false);
+    $("loginMessage").textContent = error.message;
+  });
+})();
+</script>
+</body>
+</html>
