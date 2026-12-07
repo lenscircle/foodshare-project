@@ -1,0 +1,415 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FoodShare | CSR Proposal Generator</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/js/config.js"></script>
+<style>
+:root{
+  --dark:#102b24;--green:#16845b;--bg:#f4f7f6;
+  --text:#172b25;--muted:#718078;--border:#e4ebe7;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,sans-serif}
+header{background:var(--dark);color:white;padding:17px 5%;display:flex;justify-content:space-between;align-items:center;gap:12px}
+header a{color:white;text-decoration:none}
+main{max-width:1150px;margin:28px auto;padding:0 16px}
+h1{font-size:27px;margin:0 0 8px}
+h2{font-size:20px}
+.subtitle{color:var(--muted);line-height:1.5;margin-bottom:22px}
+.layout{display:grid;grid-template-columns:390px 1fr;gap:18px;align-items:start}
+.panel{background:white;border:1px solid var(--border);border-radius:13px;padding:19px;margin-bottom:16px}
+label{display:block;font-size:13px;font-weight:700;margin-top:12px}
+input,textarea,select{width:100%;padding:11px;border:1px solid var(--border);border-radius:8px;margin:7px 0 5px;font:inherit;background:white}
+textarea{resize:vertical;min-height:80px}
+button{border:0;border-radius:8px;padding:11px 15px;cursor:pointer;font-weight:700;font:inherit}
+.primary{background:var(--green);color:white}
+.secondary{background:#edf1f5;color:#243044}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.notice{background:#fff6e5;color:#80530b;padding:12px;border-radius:9px;font-size:13px;line-height:1.5;margin-bottom:15px}
+.message{font-size:13px;margin:10px 0;color:var(--muted)}
+.preview{background:white;border:1px solid var(--border);border-radius:13px;padding:35px;min-height:500px}
+.preview h1{font-size:30px;color:var(--dark);margin:0 0 10px}
+.preview h2{font-size:18px;color:var(--dark);border-bottom:1px solid var(--border);padding-bottom:7px;margin-top:28px}
+.preview p,.preview li{line-height:1.65;font-size:14px}
+.preview .cover{text-align:center;padding:35px 10px 45px}
+.preview .cover h1{font-size:38px;letter-spacing:1px}
+.preview .eyebrow{font-size:12px;letter-spacing:2px;color:var(--green);font-weight:700}
+.preview .meta{color:var(--muted);font-size:13px}
+.preview .metric-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:18px 0}
+.preview .metric{border:1px solid var(--border);padding:13px;border-radius:8px}
+.preview .metric strong{display:block;font-size:22px;color:var(--green)}
+.preview .metric span{font-size:12px;color:var(--muted)}
+.preview table{width:100%;border-collapse:collapse;margin:14px 0}
+.preview th,.preview td{padding:9px;border:1px solid var(--border);font-size:13px;text-align:left}
+.preview th{background:#f4f7f6}
+.preview .footer{border-top:1px solid var(--border);margin-top:35px;padding-top:15px;color:var(--muted);font-size:12px}
+.hidden{display:none}
+@media(max-width:850px){.layout{grid-template-columns:1fr}.preview{padding:22px}}
+@media print{
+  @page{size:A4;margin:17mm}
+  body{background:white}
+  header,.form-panel,.actions,.subtitle,.screen-only{display:none!important}
+  main{max-width:none;margin:0;padding:0}
+  .layout{display:block}
+  .preview{border:0;padding:0;min-height:0}
+  .preview h2{break-after:avoid}
+  .preview table{break-inside:avoid}
+  .preview .metric-grid{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <strong>FoodShare · CSR Proposal Studio</strong>
+  <a href="csr-dashboard.html">CSR Dashboard</a>
+</header>
+
+<main>
+  <h1>CSR Proposal Generator</h1>
+  <p class="subtitle">
+    Prepare structured funding proposals for corporate and institutional partners.
+  </p>
+
+  <div class="notice">
+    This tool generates a proposal draft. Review all facts, budgets, legal
+    requirements, eligibility and supporting evidence before submitting it.
+    It does not establish that FoodShare or a proposed project qualifies
+    under applicable CSR rules.
+  </div>
+
+  <div class="layout">
+    <section class="form-panel panel">
+      <h2>Proposal details</h2>
+
+      <form id="proposalForm">
+        <label>CSR organisation name *</label>
+        <input id="organisation" required placeholder="Organisation name">
+
+        <label>Proposal title *</label>
+        <input id="project" required value="Food Rescue and Community Nutrition Initiative">
+
+        <label>Project location *</label>
+        <input id="location" required placeholder="City, district, state">
+
+        <label>Proposed duration *</label>
+        <input id="duration" required placeholder="e.g. 6 months">
+
+        <label>Funding requested (INR) *</label>
+        <input id="amount" type="number" min="1" step="1" required placeholder="e.g. 500000">
+
+        <label>Target beneficiaries</label>
+        <input id="beneficiaries" type="number" min="0" placeholder="Estimated target">
+
+        <label>Proposed food donors</label>
+        <input id="donors" type="number" min="0" placeholder="Estimated number">
+
+        <label>NGO / community partners</label>
+        <input id="ngos" type="number" min="0" placeholder="Estimated number">
+
+        <label>Problem statement *</label>
+        <textarea id="problem" required>Edible surplus food can go unused while vulnerable communities continue to face food insecurity. Coordination gaps between food donors and community organisations can make safe and timely food recovery difficult.</textarea>
+
+        <label>Project objectives *</label>
+        <textarea id="objectives" required>1. Connect surplus-food donors with verified community organisations.
+2. Improve coordination of food collection and distribution.
+3. Promote responsible food handling and traceable rescue operations.
+4. Record verified distribution outcomes for transparent reporting.</textarea>
+
+        <label>Proposed activities *</label>
+        <textarea id="activities" required>1. Identify and onboard potential food donors.
+2. Verify participating NGO and donor organisations.
+3. Coordinate surplus-food listings and requests.
+4. Arrange collection and distribution with participating partners.
+5. Maintain records of completed rescues and confirmed distribution.
+6. Prepare periodic operational and impact reports.</textarea>
+
+        <label>Monitoring and evaluation *</label>
+        <textarea id="monitoring" required>Track verified donor and NGO participation, food requests, approved collections, pickup confirmations, distribution confirmations and servings reported by participating NGOs. Review records periodically and document operational challenges.</textarea>
+
+        <label>Sustainability plan</label>
+        <textarea id="sustainability">Develop long-term relationships with food donors and community organisations, strengthen local coordination, and use transparent operational records to support continued collaboration.</textarea>
+
+        <label>Budget breakdown *</label>
+        <textarea id="budget" required placeholder="Example:
+Collection logistics: ₹...
+Technology and platform operations: ₹...
+Food safety and packaging: ₹...
+Monitoring and reporting: ₹...
+Community coordination: ₹..."></textarea>
+
+        <label>Additional assumptions / notes</label>
+        <textarea id="notes" placeholder="Mention dependencies, exclusions or assumptions."></textarea>
+
+        <div class="actions">
+          <button class="primary" type="submit">Generate proposal</button>
+          <button class="secondary" type="button" id="loadImpact">Refresh impact data</button>
+        </div>
+      </form>
+
+      <p class="message" id="impactStatus">Impact data not loaded yet.</p>
+      <p class="message" id="formMessage"></p>
+    </section>
+
+    <section>
+      <div class="actions screen-only">
+        <button class="primary" id="printBtn" type="button">Print / Save as PDF</button>
+        <button class="secondary" id="copyBtn" type="button">Copy proposal text</button>
+      </div>
+
+      <article class="preview" id="preview">
+        <div class="cover">
+          <div class="eyebrow">FOODSHARE · PROJECT PROPOSAL</div>
+          <h1>Food Rescue and Community Nutrition Initiative</h1>
+          <p class="meta">Prepared for: CSR Organisation</p>
+          <p class="meta">Prepared by: FoodShare Project Team</p>
+          <p class="meta">Project proposal draft</p>
+        </div>
+
+        <h2>1. Executive summary</h2>
+        <p>Complete the proposal form and select Generate proposal to prepare the document.</p>
+
+        <h2>2. Project overview</h2>
+        <p>Project information will appear here.</p>
+
+        <h2>3. Objectives</h2>
+        <p>Project objectives will appear here.</p>
+
+        <h2>4. Implementation plan</h2>
+        <p>Proposed activities will appear here.</p>
+
+        <h2>5. Monitoring and evaluation</h2>
+        <p>Monitoring framework will appear here.</p>
+
+        <h2>6. Budget</h2>
+        <p>Budget details will appear here.</p>
+
+        <h2>7. FoodShare platform impact</h2>
+        <p>Live impact figures will appear here only when successfully retrieved.</p>
+
+        <h2>8. Sustainability</h2>
+        <p>Sustainability plan will appear here.</p>
+
+        <h2>9. Assumptions and dependencies</h2>
+        <p>Assumptions will appear here.</p>
+
+        <div class="footer">
+          FoodShare · Project proposal draft · All estimates and proposed
+          activities are subject to validation, approval and applicable requirements.
+        </div>
+      </article>
+    </section>
+  </div>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const config = window.FOODSHARE_CONFIG;
+  let impact = null;
+  let latestProposalText = "";
+
+  let db = null;
+
+  if (config?.supabaseUrl && config?.supabaseKey) {
+    db = window.supabase.createClient(
+      config.supabaseUrl,
+      config.supabaseKey
+    );
+  }
+
+  function esc(value) {
+    return String(value ?? "").replace(/[&<>"']/g,c=>({
+      "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+    })[c]);
+  }
+
+  function field(id) {
+    return $(id).value.trim();
+  }
+
+  function formatMoney(value) {
+    return "₹" + Number(value || 0).toLocaleString("en-IN");
+  }
+
+  function textParagraphs(value) {
+    return esc(value).split(/\n+/)
+      .filter(Boolean)
+      .map(line=>"<p>"+line+"</p>").join("");
+  }
+
+  async function loadImpact() {
+    if (!db) {
+      $("impactStatus").textContent =
+        "Supabase configuration unavailable. Impact figures will be omitted.";
+      return;
+    }
+
+    $("impactStatus").textContent = "Retrieving confirmed impact figures...";
+
+    try {
+      const {data,error} = await db.rpc("get_foodshare_public_impact");
+      if (error) throw error;
+
+      if (!data || !data.length) {
+        throw new Error("No impact data returned.");
+      }
+
+      impact = data[0];
+      $("impactStatus").textContent =
+        "Confirmed impact data loaded successfully.";
+    } catch(error) {
+      impact = null;
+      $("impactStatus").textContent =
+        "Impact data could not be verified. Figures will be omitted.";
+    }
+  }
+
+  function buildProposal() {
+    const organisation = field("organisation");
+    const project = field("project");
+    const location = field("location");
+    const duration = field("duration");
+    const amount = Number(field("amount"));
+
+    if (!organisation || !project || !location || !duration ||
+        !Number.isFinite(amount) || amount <= 0 ||
+        !field("problem") || !field("objectives") ||
+        !field("activities") || !field("monitoring") ||
+        !field("budget")) {
+      throw new Error("Complete all required fields with valid values.");
+    }
+
+    const beneficiaries = field("beneficiaries");
+    const donors = field("donors");
+    const ngos = field("ngos");
+
+    const metrics = impact
+      ? `<div class="metric-grid">
+          <div class="metric"><strong>${Number(impact.completed_rescues).toLocaleString("en-IN")}</strong><span>Confirmed completed rescues</span></div>
+          <div class="metric"><strong>${Number(impact.servings_distributed).toLocaleString("en-IN")}</strong><span>Servings reported distributed</span></div>
+          <div class="metric"><strong>${Number(impact.participating_ngos).toLocaleString("en-IN")}</strong><span>NGOs with completed rescues</span></div>
+          <div class="metric"><strong>${Number(impact.participating_donors).toLocaleString("en-IN")}</strong><span>Donors with completed rescues</span></div>
+        </div>
+        <p class="meta">These are platform-recorded, NGO-confirmed figures, not independently audited results.</p>`
+      : `<p>Verified platform impact figures were unavailable when this draft was generated. No impact totals have been inserted.</p>`;
+
+    const targetRows = [
+      ["Target beneficiaries",beneficiaries || "To be finalised"],
+      ["Potential food donors",donors || "To be finalised"],
+      ["NGO / community partners",ngos || "To be finalised"],
+      ["Duration",duration],
+      ["Location",location]
+    ].map(row=>`<tr><th>${esc(row[0])}</th><td>${esc(row[1])}</td></tr>`).join("");
+
+    const html = `
+      <div class="cover">
+        <div class="eyebrow">FOODSHARE · PROJECT PROPOSAL</div>
+        <h1>${esc(project)}</h1>
+        <p class="meta">Prepared for: ${esc(organisation)}</p>
+        <p class="meta">Prepared by: FoodShare Project Team</p>
+        <p class="meta">Funding requested: ${formatMoney(amount)}</p>
+        <p class="meta">Project location: ${esc(location)}</p>
+      </div>
+
+      <h2>1. Executive summary</h2>
+      <p>FoodShare proposes a ${esc(duration)} initiative in ${esc(location)} to improve coordination between surplus-food donors and community organisations. The project will use a digital coordination platform and partner-led ground operations to support the responsible recovery and distribution of suitable surplus food.</p>
+      <p>This proposal requests ${formatMoney(amount)} from ${esc(organisation)} for the activities and deliverables described below. Funding, scope and implementation will be subject to due diligence, agreement and applicable requirements.</p>
+
+      <h2>2. Project overview</h2>
+      <table>
+        <tbody>
+          ${targetRows}
+          <tr><th>Funding requested</th><td>${formatMoney(amount)}</td></tr>
+        </tbody>
+      </table>
+
+      <h2>3. Problem statement</h2>
+      ${textParagraphs(field("problem"))}
+
+      <h2>4. Project objectives</h2>
+      ${textParagraphs(field("objectives"))}
+
+      <h2>5. Proposed implementation activities</h2>
+      ${textParagraphs(field("activities"))}
+
+      <h2>6. Monitoring and evaluation</h2>
+      ${textParagraphs(field("monitoring"))}
+
+      <h2>7. Proposed budget</h2>
+      <p><strong>Total funding requested: ${formatMoney(amount)}</strong></p>
+      ${textParagraphs(field("budget"))}
+      <p class="meta">Detailed cost estimates, quotations, applicable taxes and supporting documents should be attached before submission.</p>
+
+      <h2>8. FoodShare platform impact</h2>
+      ${metrics}
+
+      <h2>9. Sustainability</h2>
+      ${textParagraphs(field("sustainability") || "To be developed with the CSR partner.")}
+
+      <h2>10. Assumptions and dependencies</h2>
+      ${textParagraphs(field("notes") || "Final scope, partner participation, operational capacity, food-safety procedures, funding conditions and applicable compliance requirements will be validated before implementation.")}
+
+      <h2>11. Governance and reporting</h2>
+      <p>FoodShare intends to maintain records of participating organisations, food listings, approved requests, collection confirmations and distribution confirmations. Reporting arrangements, documentation standards, financial controls and verification responsibilities should be agreed with the funding partner before project commencement.</p>
+
+      <h2>12. Closing statement</h2>
+      <p>FoodShare welcomes the opportunity to discuss this proposal with ${esc(organisation)} and explore a responsible, measurable collaboration to improve surplus-food recovery and community distribution.</p>
+
+      <p><strong>FoodShare Project Team</strong><br>Project coordination and partnerships<br>Website: https://lenscircle.github.io/foodshare-project/</p>
+
+      <div class="footer">
+        Proposal draft prepared for discussion. This document does not represent
+        proof of registration, CSR eligibility, statutory approval, committed
+        partnerships, confirmed funding or independently audited impact.
+      </div>
+    `;
+
+    $("preview").innerHTML = html;
+    latestProposalText = $("preview").innerText;
+    $("formMessage").textContent = "Proposal generated. Review all information before submission.";
+  }
+
+  $("proposalForm").addEventListener("submit",event=>{
+    event.preventDefault();
+    try {
+      buildProposal();
+    } catch(error) {
+      $("formMessage").textContent = error.message;
+    }
+  });
+
+  $("loadImpact").addEventListener("click",loadImpact);
+
+  $("printBtn").addEventListener("click",()=>{
+    if (!latestProposalText) {
+      $("formMessage").textContent = "Generate the proposal first.";
+      return;
+    }
+    window.print();
+  });
+
+  $("copyBtn").addEventListener("click",async()=>{
+    if (!latestProposalText) {
+      $("formMessage").textContent = "Generate the proposal first.";
+      return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(latestProposalText);
+      $("formMessage").textContent = "Proposal text copied.";
+    } catch(error) {
+      $("formMessage").textContent =
+        "Copy was unavailable. Select and copy the preview text manually.";
+    }
+  });
+
+  loadImpact();
+})();
+</script>
+</body>
+</html>
