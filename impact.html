@@ -1,0 +1,276 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FoodShare | Our Impact</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/js/config.js"></script>
+<style>
+:root{
+  --green:#16845b;
+  --dark:#102b24;
+  --bg:#f4f7f6;
+  --text:#172b25;
+  --muted:#718078;
+  --border:#e4ebe7;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:Arial,sans-serif;
+}
+header{
+  background:var(--dark);
+  color:white;
+  padding:18px 6%;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:15px;
+}
+header a{color:white;text-decoration:none}
+.hero{
+  background:var(--dark);
+  color:white;
+  text-align:center;
+  padding:65px 20px 75px;
+}
+.hero h1{font-size:clamp(30px,5vw,48px);margin:0 0 15px}
+.hero p{
+  color:#c8d8d0;
+  max-width:650px;
+  margin:auto;
+  line-height:1.7;
+}
+.container{
+  max-width:1050px;
+  margin:-35px auto 50px;
+  padding:0 16px;
+}
+.grid{
+  display:grid;
+  grid-template-columns:repeat(2,1fr);
+  gap:15px;
+}
+.card{
+  background:white;
+  border:1px solid var(--border);
+  border-radius:15px;
+  padding:25px;
+  text-align:center;
+}
+.number{
+  display:block;
+  font-size:clamp(32px,6vw,48px);
+  font-weight:800;
+  color:var(--green);
+  margin:12px 0;
+}
+.label{
+  font-weight:700;
+  font-size:15px;
+}
+.description{
+  color:var(--muted);
+  font-size:13px;
+  margin-top:8px;
+  line-height:1.5;
+}
+.section{
+  background:white;
+  border:1px solid var(--border);
+  border-radius:15px;
+  padding:25px;
+  margin-top:20px;
+  line-height:1.7;
+}
+.section h2{margin-top:0}
+.muted{color:var(--muted);font-size:13px}
+.status{margin:18px 0;color:var(--muted);font-size:13px}
+button{
+  background:var(--green);
+  color:white;
+  border:0;
+  border-radius:8px;
+  padding:11px 16px;
+  cursor:pointer;
+  font-weight:700;
+}
+footer{
+  background:var(--dark);
+  color:#d5e1dc;
+  padding:25px;
+  text-align:center;
+  font-size:13px;
+}
+@media(max-width:600px){
+  .grid{grid-template-columns:1fr}
+  .hero{padding:48px 18px 65px}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <strong>FoodShare</strong>
+  <a href="index.html">Home</a>
+</header>
+
+<section class="hero">
+  <h1>Every Meal Matters.</h1>
+  <p>
+    We connect surplus food with organisations working
+    to get it to people who need it. Follow the impact
+    recorded through completed food rescue operations.
+  </p>
+</section>
+
+<main class="container">
+
+  <div class="grid">
+    <article class="card">
+      <span class="label">Completed food rescues</span>
+      <strong class="number" id="rescues">—</strong>
+      <p class="description">
+        Requests with confirmed distribution records.
+      </p>
+    </article>
+
+    <article class="card">
+      <span class="label">Servings distributed</span>
+      <strong class="number" id="servings">—</strong>
+      <p class="description">
+        Servings recorded by participating NGOs.
+      </p>
+    </article>
+
+    <article class="card">
+      <span class="label">Participating NGOs</span>
+      <strong class="number" id="ngos">—</strong>
+      <p class="description">
+        Distinct NGOs associated with completed rescues.
+      </p>
+    </article>
+
+    <article class="card">
+      <span class="label">Participating donors</span>
+      <strong class="number" id="donors">—</strong>
+      <p class="description">
+        Distinct donors associated with completed rescues.
+      </p>
+    </article>
+  </div>
+
+  <div class="status" id="status">
+    Loading impact statistics...
+  </div>
+
+  <section class="section">
+    <h2>How we measure impact</h2>
+    <p>
+      FoodShare counts a rescue only after an NGO has
+      confirmed distribution through the platform.
+      A food listing, request, approval or pickup alone
+      does not count as a completed rescue.
+    </p>
+    <p>
+      Serving totals are based on quantities entered by
+      participating NGOs when they confirm distribution.
+    </p>
+  </section>
+
+  <section class="section">
+    <h2>Transparency matters</h2>
+    <p>
+      These are platform-recorded, NGO-confirmed figures.
+      They are not independently audited or proof of the
+      number of unique people reached.
+    </p>
+    <p class="muted" id="updated">
+      Statistics are retrieved from the FoodShare database.
+    </p>
+    <button id="refresh">Refresh statistics</button>
+  </section>
+
+</main>
+
+<footer>
+  FoodShare · Connecting surplus food with communities
+</footer>
+
+<script>
+(() => {
+  const config = window.FOODSHARE_CONFIG;
+
+  const status = document.getElementById("status");
+  const refresh = document.getElementById("refresh");
+
+  if (!config?.supabaseUrl || !config?.supabaseKey) {
+    status.textContent = "Impact statistics are temporarily unavailable.";
+    return;
+  }
+
+  const db = window.supabase.createClient(
+    config.supabaseUrl,
+    config.supabaseKey
+  );
+
+  const format = value =>
+    Number(value || 0).toLocaleString("en-IN");
+
+  async function loadImpact() {
+    refresh.disabled = true;
+    status.textContent = "Loading impact statistics...";
+
+    try {
+      const {data,error} = await db.rpc(
+        "get_foodshare_public_impact"
+      );
+
+      if (error) throw error;
+
+      if (!data || data.length === 0) {
+        throw new Error("No impact statistics returned.");
+      }
+
+      const result = data[0];
+
+      document.getElementById("rescues").textContent =
+        format(result.completed_rescues);
+
+      document.getElementById("servings").textContent =
+        format(result.servings_distributed);
+
+      document.getElementById("ngos").textContent =
+        format(result.participating_ngos);
+
+      document.getElementById("donors").textContent =
+        format(result.participating_donors);
+
+      status.textContent =
+        "Statistics successfully retrieved from FoodShare.";
+
+      document.getElementById("updated").textContent =
+        "Last refreshed: " + new Date().toLocaleString();
+
+    } catch(error) {
+      status.textContent =
+        "Unable to load statistics. Please try again later.";
+
+      console.error("FoodShare impact error:",error);
+    } finally {
+      refresh.disabled = false;
+    }
+  }
+
+  refresh.addEventListener("click",loadImpact);
+  loadImpact();
+})();
+</script>
+
+</body>
+</html>
