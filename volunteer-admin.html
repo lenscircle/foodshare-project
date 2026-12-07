@@ -1,0 +1,512 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FoodShare | Volunteer Administration</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/js/config.js"></script>
+<style>
+:root{--dark:#102b24;--green:#16845b;--bg:#f4f7f6;--border:#e3ebe6;--muted:#718078;--red:#b42318}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:#1c3028;font-family:Arial,sans-serif}
+header{background:var(--dark);color:white;padding:17px 5%;display:flex;justify-content:space-between;gap:12px;align-items:center}
+header a{color:white;text-decoration:none}
+main{max-width:1150px;margin:28px auto;padding:0 16px}
+h1{font-size:27px;margin:0 0 8px}
+h2{font-size:19px;margin:0 0 15px}
+.subtitle,.muted{color:var(--muted);font-size:13px;line-height:1.5}
+.card{background:white;border:1px solid var(--border);border-radius:12px;padding:19px;margin:17px 0}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.stat{background:white;border:1px solid var(--border);padding:17px;border-radius:11px}
+.stat strong{font-size:25px;display:block;color:var(--green)}
+.stat span{font-size:12px;color:var(--muted)}
+input,select,textarea{width:100%;padding:11px;border:1px solid var(--border);border-radius:8px;margin:7px 0;font:inherit}
+label{font-size:13px;font-weight:700;display:block;margin-top:12px}
+button{padding:10px 14px;border:0;border-radius:8px;font-weight:700;cursor:pointer}
+.primary{background:var(--green);color:white}
+.secondary{background:#edf2ef;color:#244338}
+.danger{background:#fff0ef;color:var(--red)}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.item{border:1px solid var(--border);border-radius:10px;padding:15px;margin:11px 0}
+.item h3{margin:0 0 9px;font-size:16px}
+.pill{display:inline-block;padding:5px 9px;border-radius:30px;background:#edf2ef;font-size:11px;font-weight:700}
+.pending{background:#fff4dc;color:#8b5a00}
+.approved,.accepted{background:#e4f7ed;color:#126b45}
+.rejected,.declined{background:#fff0ef;color:#b42318}
+.assigned{background:#edf2ff;color:#344c9a}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+.hidden{display:none!important}
+.message{font-size:13px;color:var(--muted);line-height:1.5}
+.error{color:var(--red)}
+.success{color:var(--green)}
+@media(max-width:700px){.stats{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+ <strong>FoodShare · Volunteer Administration</strong>
+ <a href="csr-dashboard.html">CSR Dashboard</a>
+</header>
+
+<main>
+ <h1>Volunteer Management</h1>
+ <p class="subtitle">Review applications and coordinate volunteers for food-rescue operations.</p>
+
+ <section id="loginPanel" class="card">
+  <h2>Founder login</h2>
+  <label>Email</label>
+  <input id="email" type="email" placeholder="Founder email">
+  <label>Password</label>
+  <input id="password" type="password" placeholder="Password">
+  <button class="primary" id="loginBtn">Login</button>
+  <p id="loginMessage" class="message"></p>
+ </section>
+
+ <section id="dashboard" class="hidden">
+  <div class="card">
+   <div class="actions" style="justify-content:space-between">
+    <div><strong id="welcome">Founder dashboard</strong><p class="message">Volunteer administration workspace</p></div>
+    <button class="secondary" id="refreshBtn">Refresh</button>
+    <button class="danger" id="logoutBtn">Logout</button>
+   </div>
+  </div>
+
+  <div class="stats">
+   <div class="stat"><strong id="total">0</strong><span>Total applications</span></div>
+   <div class="stat"><strong id="pending">0</strong><span>Pending review</span></div>
+   <div class="stat"><strong id="approved">0</strong><span>Approved volunteers</span></div>
+   <div class="stat"><strong id="assignments">0</strong><span>Total assignments</span></div>
+  </div>
+
+  <section class="card">
+   <h2>Volunteer applications</h2>
+   <div class="grid">
+    <div>
+     <label>Filter by status</label>
+     <select id="applicationFilter">
+      <option value="all">All applications</option>
+      <option value="pending">Pending</option>
+      <option value="approved">Approved</option>
+      <option value="rejected">Rejected</option>
+     </select>
+    </div>
+    <div>
+     <label>Search</label>
+     <input id="applicationSearch" placeholder="Name, email, city or phone">
+    </div>
+   </div>
+   <div id="applicationsList" class="message">Loading applications...</div>
+  </section>
+
+  <section class="card">
+   <h2>Create volunteer assignment</h2>
+   <form id="assignmentForm">
+    <label>Approved volunteer *</label>
+    <select id="volunteerSelect" required>
+     <option value="">Select volunteer</option>
+    </select>
+
+    <label>Food rescue operation *</label>
+    <select id="operationSelect" required>
+     <option value="">Select operation</option>
+    </select>
+
+    <label>Assignment role *</label>
+    <select id="assignmentRole" required>
+     <option value="collection_support">Collection support</option>
+     <option value="transport">Transport</option>
+     <option value="distribution_support">Distribution support</option>
+     <option value="coordination">Coordination</option>
+    </select>
+
+    <label>Scheduled date and time</label>
+    <input id="scheduledAt" type="datetime-local">
+
+    <label>Instructions</label>
+    <textarea id="instructions" placeholder="Collection point, coordination contact and relevant instructions. Do not enter sensitive personal information unnecessarily."></textarea>
+
+    <button class="primary" id="assignBtn" type="submit">Create assignment</button>
+    <p id="assignmentMessage" class="message"></p>
+   </form>
+  </section>
+
+  <section class="card">
+   <h2>Volunteer assignments</h2>
+   <div class="grid">
+    <div>
+     <label>Filter assignments</label>
+     <select id="assignmentFilter">
+      <option value="all">All statuses</option>
+      <option value="assigned">Assigned</option>
+      <option value="accepted">Accepted</option>
+      <option value="declined">Declined</option>
+      <option value="completed">Completed</option>
+      <option value="cancelled">Cancelled</option>
+     </select>
+    </div>
+   </div>
+   <div id="assignmentList" class="message">Loading assignments...</div>
+  </section>
+ </section>
+</main>
+
+<script>
+(() => {
+ const $ = id => document.getElementById(id);
+ const cfg = window.FOODSHARE_CONFIG;
+
+ if(!cfg?.supabaseUrl || !cfg?.supabaseKey){
+   $("loginMessage").textContent="Supabase configuration is missing.";
+   return;
+ }
+
+ const db = window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseKey);
+ let user = null;
+ let applications = [];
+ let operations = [];
+ let assignments = [];
+
+ function msg(id,text,type="message"){
+   $(id).textContent=text;
+   $(id).className="message "+type;
+ }
+
+ function esc(v){
+   return String(v??"").replace(/[&<>"']/g,c=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+   })[c]);
+ }
+
+ function statusBadge(status){
+   return `<span class="pill ${esc(status)}">${esc(String(status).toUpperCase())}</span>`;
+ }
+
+ async function login(){
+   msg("loginMessage","Signing in...");
+   try{
+     const {data,error}=await db.auth.signInWithPassword({
+       email:$("email").value.trim(),
+       password:$("password").value
+     });
+     if(error)throw error;
+     await initialise(data.user);
+   }catch(e){
+     msg("loginMessage",e.message,"error");
+   }
+ }
+
+ async function initialise(authUser){
+   user=authUser;
+   const {data:member,error}=await db
+     .from("team_members")
+     .select("team_role,is_active")
+     .eq("user_id",user.id)
+     .maybeSingle();
+
+   if(error || !member || member.team_role!=="founder" || !member.is_active){
+     await db.auth.signOut();
+     user=null;
+     msg("loginMessage","Founder access required.","error");
+     return;
+   }
+
+   $("loginPanel").classList.add("hidden");
+   $("dashboard").classList.remove("hidden");
+   $("welcome").textContent="Signed in as "+(user.email||"Founder");
+   await loadAll();
+ }
+
+ async function loadAll(){
+   $("applicationsList").textContent="Loading...";
+   $("assignmentList").textContent="Loading...";
+
+   try{
+     const [appResult,operationResult,assignmentResult]=await Promise.all([
+       db.from("volunteer_applications")
+         .select("*").order("created_at",{ascending:false}).limit(500),
+       db.from("food_rescue_operations")
+         .select("id,claim_id,operation_status,collection_scheduled_at")
+         .order("created_at",{ascending:false}).limit(500),
+       db.from("volunteer_assignments")
+         .select("*").order("created_at",{ascending:false}).limit(500)
+     ]);
+
+     if(appResult.error)throw appResult.error;
+     if(operationResult.error)throw operationResult.error;
+     if(assignmentResult.error)throw assignmentResult.error;
+
+     applications=appResult.data||[];
+     operations=operationResult.data||[];
+     assignments=assignmentResult.data||[];
+
+     renderApplications();
+     renderSelects();
+     renderAssignments();
+
+     $("total").textContent=applications.length;
+     $("pending").textContent=applications.filter(a=>a.application_status==="pending").length;
+     $("approved").textContent=applications.filter(a=>a.application_status==="approved").length;
+     $("assignments").textContent=assignments.length;
+   }catch(e){
+     $("applicationsList").textContent="Could not load data: "+e.message;
+     $("assignmentList").textContent="Could not load assignments.";
+   }
+ }
+
+ function renderApplications(){
+   const filter=$("applicationFilter").value;
+   const q=$("applicationSearch").value.trim().toLowerCase();
+
+   const rows=applications.filter(a=>
+     (filter==="all"||a.application_status===filter) &&
+     [a.full_name,a.email,a.phone,a.city].some(v=>String(v||"").toLowerCase().includes(q))
+   );
+
+   const root=$("applicationsList");
+   root.innerHTML="";
+
+   if(!rows.length){
+     root.textContent="No matching volunteer applications.";
+     return;
+   }
+
+   rows.forEach(a=>{
+     const card=document.createElement("div");
+     card.className="item";
+     const safeName=esc(a.full_name);
+     card.innerHTML=`
+       <h3>${safeName} ${statusBadge(a.application_status)}</h3>
+       <p class="message">Email: ${esc(a.email)}<br>
+       Phone: ${esc(a.phone)}<br>
+       City: ${esc(a.city)}<br>
+       Availability: ${esc(a.availability||"Not specified")}<br>
+       Transport: ${esc(a.transport_mode||"Not specified")}</p>
+       <p class="message"><strong>Skills:</strong> ${esc(a.skills||"Not specified")}</p>
+       <p class="message">Applied: ${esc(new Date(a.created_at).toLocaleString())}</p>
+       <label>Review note</label>
+       <textarea id="note-${a.id}" placeholder="Optional review note">${esc(a.review_notes||"")}</textarea>
+       <div class="actions" id="actions-${a.id}"></div>
+     `;
+
+     const actions=card.querySelector("#actions-"+a.id);
+
+     if(a.application_status==="pending"){
+       const approve=document.createElement("button");
+       approve.className="primary";
+       approve.textContent="Approve";
+       approve.addEventListener("click",()=>reviewApplication(a.id,"approved"));
+
+       const reject=document.createElement("button");
+       reject.className="danger";
+       reject.textContent="Reject";
+       reject.addEventListener("click",()=>reviewApplication(a.id,"rejected"));
+
+       actions.append(approve,reject);
+     }else{
+       const note=document.createElement("span");
+       note.className="message";
+       note.textContent="This application has already been reviewed.";
+       actions.append(note);
+     }
+
+     root.append(card);
+   });
+ }
+
+ async function reviewApplication(id,decision){
+   const note=$("note-"+id).value.trim();
+
+   if(decision==="rejected"&&!note){
+     alert("Please enter a reason before rejecting the application.");
+     return;
+   }
+
+   if(!confirm("Confirm "+decision+" for this volunteer?"))return;
+
+   const {error}=await db.from("volunteer_applications")
+     .update({
+       application_status:decision,
+       review_notes:note||null,
+       reviewed_by:user.id,
+       reviewed_at:new Date().toISOString(),
+       updated_at:new Date().toISOString()
+     })
+     .eq("id",id)
+     .eq("application_status","pending");
+
+   if(error){
+     alert("Review failed: "+error.message);
+     return;
+   }
+
+   await loadAll();
+ }
+
+ async function renderSelects(){
+   const v=$("volunteerSelect");
+   const o=$("operationSelect");
+
+   v.innerHTML='<option value="">Select volunteer</option>';
+   o.innerHTML='<option value="">Select operation</option>';
+
+   applications.filter(a=>a.application_status==="approved").forEach(a=>{
+     const opt=document.createElement("option");
+     opt.value=a.user_id;
+     opt.textContent=a.full_name+" — "+a.city;
+     v.append(opt);
+   });
+
+   if(!operations.length){
+     const opt=document.createElement("option");
+     opt.value="";
+     opt.textContent="No rescue operations available";
+     o.append(opt);
+   }
+
+   for(const op of operations){
+     const opt=document.createElement("option");
+     opt.value=op.id;
+     opt.textContent=op.id.slice(0,8)+" · "+op.operation_status;
+     o.append(opt);
+   }
+ }
+
+ async function createAssignment(event){
+   event.preventDefault();
+
+   const volunteer=$("volunteerSelect").value;
+   const operation=$("operationSelect").value;
+   const role=$("assignmentRole").value;
+   const scheduled=$("scheduledAt").value;
+   const instructions=$("instructions").value.trim();
+
+   if(!volunteer||!operation){
+     msg("assignmentMessage","Select a volunteer and operation.","error");
+     return;
+   }
+
+   const selected=applications.find(a=>
+     a.user_id===volunteer && a.application_status==="approved"
+   );
+   if(!selected){
+     msg("assignmentMessage","The selected volunteer is not approved.","error");
+     return;
+   }
+
+   const op=operations.find(x=>x.id===operation);
+   if(!op){
+     msg("assignmentMessage","The selected operation is unavailable.","error");
+     return;
+   }
+
+   if(op.operation_status==="distributed"){
+     msg("assignmentMessage","This rescue operation is already distributed.","error");
+     return;
+   }
+
+   const payload={
+     operation_id:operation,
+     volunteer_user_id:volunteer,
+     assignment_role:role,
+     assignment_status:"assigned",
+     scheduled_at:scheduled?new Date(scheduled).toISOString():null,
+     instructions:instructions||null,
+     created_by:user.id
+   };
+
+   $("assignBtn").disabled=true;
+
+   try{
+     const {error}=await db.from("volunteer_assignments").insert(payload);
+     if(error)throw error;
+
+     msg("assignmentMessage","Assignment created successfully.","success");
+     $("assignmentForm").reset();
+     await loadAll();
+   }catch(e){
+     msg("assignmentMessage",e.message,"error");
+   }finally{
+     $("assignBtn").disabled=false;
+   }
+ }
+
+ function renderAssignments(){
+   const filter=$("assignmentFilter").value;
+   const rows=assignments.filter(a=>
+     filter==="all"||a.assignment_status===filter
+   );
+   const root=$("assignmentList");
+   root.innerHTML="";
+
+   if(!rows.length){
+     root.textContent="No assignments found.";
+     return;
+   }
+
+   rows.forEach(a=>{
+     const volunteer=applications.find(x=>x.user_id===a.volunteer_user_id);
+     const op=operations.find(x=>x.id===a.operation_id);
+     const card=document.createElement("div");
+     card.className="item";
+     card.innerHTML=`
+       <h3>${esc(volunteer?.full_name||"Volunteer")} ${statusBadge(a.assignment_status)}</h3>
+       <p class="message">
+       Role: ${esc(a.assignment_role.replaceAll("_"," "))}<br>
+       Operation: ${esc(a.operation_id)}<br>
+       Operation status: ${esc(op?.operation_status||"Unavailable")}<br>
+       Scheduled: ${a.scheduled_at?esc(new Date(a.scheduled_at).toLocaleString()):"Not scheduled"}<br>
+       Instructions: ${esc(a.instructions||"None")}
+       </p>
+     `;
+
+     if(["assigned","accepted"].includes(a.assignment_status)){
+       const cancel=document.createElement("button");
+       cancel.className="danger";
+       cancel.textContent="Cancel assignment";
+       cancel.addEventListener("click",()=>cancelAssignment(a.id));
+       card.append(cancel);
+     }
+
+     root.append(card);
+   });
+ }
+
+ async function cancelAssignment(id){
+   if(!confirm("Cancel this volunteer assignment?"))return;
+
+   const {error}=await db.from("volunteer_assignments")
+     .update({assignment_status:"cancelled",updated_at:new Date().toISOString()})
+     .eq("id",id)
+     .in("assignment_status",["assigned","accepted"]);
+
+   if(error){
+     alert(error.message);
+     return;
+   }
+   await loadAll();
+ }
+
+ async function logout(){
+   await db.auth.signOut();
+   user=null;
+   $("dashboard").classList.add("hidden");
+   $("loginPanel").classList.remove("hidden");
+ }
+
+ $("loginBtn").addEventListener("click",login);
+ $("refreshBtn").addEventListener("click",loadAll);
+ $("logoutBtn").addEventListener("click",logout);
+ $("assignmentForm").addEventListener("submit",createAssignment);
+ $("applicationFilter").addEventListener("change",renderApplications);
+ $("applicationSearch").addEventListener("input",renderApplications);
+ $("assignmentFilter").addEventListener("change",renderAssignments);
+
+ db.auth.getSession().then(({data})=>{
+   if(data.session)initialise(data.session.user);
+ });
+})();
+</script>
+</body>
+</html>
