@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#173f2d">
+  <meta name="description" content="Secure FoodShare founder administration workspace.">
+  <title>Founder Console | FoodShare</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/admin.css">
+</head>
+<body>
+  <div class="admin-shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="index.html" aria-label="FoodShare public site">
+        <span class="brand-mark">f</span>
+        <span><strong>foodshare</strong><small>FOUNDER CONSOLE</small></span>
+      </a>
+      <div class="sidebar-label">WORKSPACE</div>
+      <nav class="side-nav" aria-label="Admin navigation">
+        <button class="nav-item active" data-view="overview"><span>▦</span> Overview</button>
+        <button class="nav-item" data-view="applications"><span>✓</span> NGO applications <b id="pendingBadge" class="nav-badge">0</b></button>
+        <button class="nav-item" data-view="users"><span>♙</span> Users</button>
+        <button class="nav-item" data-view="listings"><span>▤</span> Food listings</button>
+        <button class="nav-item" data-view="claims"><span>⇄</span> Food requests</button>
+        <button class="nav-item" data-view="team"><span>♧</span> Team access</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="secure-note"><span>●</span><div><strong>Founder access</strong><small>Restricted workspace</small></div></div>
+        <a href="index.html" class="back-link">← View public website</a>
+      </div>
+    </aside>
+
+    <main class="main-panel">
+      <header class="topbar">
+        <button class="mobile-sidebar-toggle" id="sidebarToggle" aria-label="Toggle menu">☰</button>
+        <div><span class="top-eyebrow">FOODSHARE / ADMINISTRATION</span><h1 id="pageTitle">Overview</h1></div>
+        <div class="top-actions"><span class="live-dot">● Connected workspace</span><button class="btn btn-light" id="refreshButton">↻ Refresh</button><button class="btn btn-dark hidden" id="logoutButton">Log out</button></div>
+      </header>
+
+      <section class="login-wrap" id="loginPanel">
+        <div class="login-card">
+          <div class="login-icon">✳</div>
+          <div class="eyebrow">RESTRICTED ACCESS</div>
+          <h2>Founder sign in</h2>
+          <p>Sign in with the FoodShare account that has been explicitly assigned an active <code>founder</code> team membership.</p>
+          <form id="loginForm">
+            <label for="email">Email address</label><input id="email" type="email" autocomplete="username" required>
+            <label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required>
+            <button class="btn btn-primary full" id="loginSubmit" type="submit">Sign in to console <span>↗</span></button>
+            <p class="form-message" id="loginMessage" role="status"></p>
+          </form>
+          <small class="login-footnote">This page does not create admin accounts. Founder access is granted separately in Supabase.</small>
+        </div>
+      </section>
+
+      <section class="access-denied hidden" id="deniedPanel">
+        <div class="denied-icon">!</div><h2>Founder access required</h2>
+        <p>This account is signed in, but it does not have an active founder membership. No administrative data has been loaded.</p>
+        <button class="btn btn-light" id="deniedLogout">Sign out</button>
+      </section>
+
+      <section class="workspace hidden" id="workspace">
+        <div class="welcome-row"><div><div class="eyebrow">YOUR CONTROL CENTRE</div><h2 id="welcomeTitle">Welcome back.</h2><p>Monitor FoodShare activity and review organisation applications.</p></div><div class="date-chip" id="todayLabel"></div></div>
+
+        <section class="view-panel active" id="view-overview">
+          <div class="stat-grid">
+            <article class="stat-card"><span class="stat-label">Registered users</span><strong id="statUsers">—</strong><small>All account profiles</small><span class="stat-icon">♙</span></article>
+            <article class="stat-card"><span class="stat-label">NGO applications</span><strong id="statApplications">—</strong><small><span id="statPending">—</span> awaiting review</small><span class="stat-icon">✓</span></article>
+            <article class="stat-card"><span class="stat-label">Food listings</span><strong id="statListings">—</strong><small>All recorded offers</small><span class="stat-icon">▤</span></article>
+            <article class="stat-card"><span class="stat-label">Food requests</span><strong id="statClaims">—</strong><small>All recorded requests</small><span class="stat-icon">⇄</span></article>
+          </div>
+          <div class="overview-grid">
+            <article class="panel-card"><div class="panel-heading"><div><span class="eyebrow">NEEDS ATTENTION</span><h3>Pending NGO applications</h3></div><button class="text-button" data-open-view="applications">View all →</button></div><div id="overviewApplications" class="compact-list"><div class="empty-state">Loading applications…</div></div></article>
+            <article class="panel-card"><div class="panel-heading"><div><span class="eyebrow">PLATFORM SNAPSHOT</span><h3>Recent activity</h3></div></div><div id="recentActivity" class="activity-list"><div class="empty-state">Loading activity…</div></div></article>
+          </div>
+          <div class="notice"><strong>Operational reminder</strong><span>Dashboard totals reflect records in Supabase. FoodShare should report food as rescued or distributed only after collection and distribution have been confirmed.</span></div>
+        </section>
+
+        <section class="view-panel" id="view-applications">
+          <div class="section-toolbar"><div><span class="eyebrow">PARTNER DUE DILIGENCE</span><h2>NGO applications</h2><p>Review organisation details and supporting documents before approving access.</p></div><select id="applicationFilter" aria-label="Filter applications"><option value="all">All statuses</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select></div>
+          <div id="applicationsList" class="application-list"><div class="empty-state">Loading applications…</div></div>
+        </section>
+
+        <section class="view-panel" id="view-users">
+          <div class="section-toolbar"><div><span class="eyebrow">ACCOUNT DIRECTORY</span><h2>Registered users</h2><p>Read-only view of FoodShare profiles. Account roles cannot be changed here.</p></div><input class="search-input" id="userSearch" placeholder="Search name, organisation or role…"></div>
+          <div class="table-wrap"><table><thead><tr><th>Name</th><th>Organisation</th><th>Role</th><th>Joined</th></tr></thead><tbody id="usersTable"><tr><td colspan="4" class="empty-state">Loading users…</td></tr></tbody></table></div>
+        </section>
+
+        <section class="view-panel" id="view-listings">
+          <div class="section-toolbar"><div><span class="eyebrow">DONATION ACTIVITY</span><h2>Food listings</h2><p>Monitor offers published on the platform. Private pickup details are intentionally excluded.</p></div><select id="listingFilter" aria-label="Filter listings"><option value="all">All statuses</option><option>available</option><option>reserved</option><option>completed</option><option>expired</option><option>cancelled</option></select></div>
+          <div class="table-wrap"><table><thead><tr><th>Food offer</th><th>Quantity</th><th>Pickup area</th><th>Status</th><th>Created</th></tr></thead><tbody id="listingsTable"><tr><td colspan="5" class="empty-state">Loading listings…</td></tr></tbody></table></div>
+        </section>
+
+        <section class="view-panel" id="view-claims">
+          <div class="section-toolbar"><div><span class="eyebrow">REQUEST ACTIVITY</span><h2>Food requests</h2><p>Monitor requests and their current status.</p></div><select id="claimFilter" aria-label="Filter requests"><option value="all">All statuses</option><option>pending</option><option>approved</option><option>rejected</option><option>withdrawn</option></select></div>
+          <div class="table-wrap"><table><thead><tr><th>Food listing</th><th>Claimant</th><th>Message</th><th>Status</th><th>Requested</th></tr></thead><tbody id="claimsTable"><tr><td colspan="5" class="empty-state">Loading requests…</td></tr></tbody></table></div>
+        </section>
+
+        <section class="view-panel" id="view-team">
+          <div class="section-toolbar"><div><span class="eyebrow">INTERNAL ACCESS</span><h2>Team access</h2><p>Review current internal memberships. Access provisioning remains an owner-only database action.</p></div></div>
+          <div class="team-callout"><strong>Security boundary</strong><p>Do not grant founder access to team members who only need partnership tools. Ishayu should receive the limited <code>growth_partnerships</code> role, not <code>founder</code>.</p></div>
+          <div class="table-wrap"><table><thead><tr><th>Account ID</th><th>Team role</th><th>Status</th><th>Added</th></tr></thead><tbody id="teamTable"><tr><td colspan="4" class="empty-state">Loading team…</td></tr></tbody></table></div>
+        </section>
+      </section>
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    </main>
+  </div>
+
+  <div class="review-modal hidden" id="reviewModal" role="dialog" aria-modal="true" aria-labelledby="reviewTitle">
+    <div class="review-card"><button class="modal-close" id="closeReview" aria-label="Close">×</button><span class="eyebrow">APPLICATION REVIEW</span><h2 id="reviewTitle">Review NGO</h2><div id="reviewDetails"></div><label for="reviewNotes">Internal review notes (optional)</label><textarea id="reviewNotes" maxlength="1000" rows="3" placeholder="Record the reason for approval or rejection…"></textarea><div class="review-actions"><button class="btn btn-light" id="rejectApplication">Reject application</button><button class="btn btn-primary" id="approveApplication">Approve NGO</button></div><p class="form-message" id="reviewMessage" role="status"></p></div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/admin.js"></script>
+</body>
+</html>
