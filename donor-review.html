@@ -1,0 +1,522 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FoodShare | Food Donor Portal</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/js/config.js"></script>
+<style>
+:root{
+  --green:#16845b;--dark:#102a27;--bg:#f5f7f9;
+  --text:#1d2939;--muted:#667085;--line:#e4e7ec;
+  --white:#fff;--red:#b42318;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);
+  font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:var(--dark);color:white;padding:18px 5%;
+  display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}
+.brand{font-size:21px;font-weight:800}
+.brand span{color:#65d6a5}
+nav{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+nav a,nav button{color:#e6f4ee;text-decoration:none;font-size:13px;
+  background:none;border:0;cursor:pointer}
+main{max-width:950px;margin:35px auto;padding:0 18px}
+h1{font-size:29px;letter-spacing:-.8px;margin:0 0 8px}
+h2{font-size:19px;margin:0 0 16px}
+.subtitle{color:var(--muted);font-size:14px;line-height:1.6;margin:0 0 25px}
+.panel{background:white;border:1px solid var(--line);border-radius:15px;
+  padding:24px;margin-bottom:20px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+.field{margin-bottom:15px}
+label{display:block;font-size:13px;font-weight:650;margin-bottom:7px}
+input,select,textarea{width:100%;padding:12px;border:1px solid #d0d5dd;
+  border-radius:8px;font:inherit;font-size:14px;background:#fff}
+textarea{min-height:90px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:2px solid #b9ddce;border-color:var(--green)}
+button{padding:11px 17px;border:0;border-radius:8px;font-weight:700;
+  font-size:13px;cursor:pointer}
+.primary{background:var(--green);color:white}
+.secondary{background:#e9f5ef;color:#146c48}
+.neutral{background:#edf0f4;color:#344054}
+button:disabled{opacity:.55;cursor:not-allowed}
+.notice{padding:13px 15px;border-radius:9px;font-size:13px;
+  line-height:1.5;margin-bottom:15px;background:#edf3ff;color:#244b91}
+.notice.error{background:#fff0ee;color:#b42318}
+.notice.success{background:#e9f7f0;color:#146c48}
+.hidden{display:none!important}
+.status{display:inline-block;padding:6px 12px;border-radius:30px;
+  font-size:12px;font-weight:750;text-transform:capitalize}
+.pending{background:#fff4df;color:#946200}
+.approved{background:#e9f7f0;color:#146c48}
+.rejected{background:#fff0ee;color:#b42318}
+.application{border:1px solid var(--line);padding:17px;border-radius:11px;margin-bottom:12px}
+.application p{font-size:13px;color:var(--muted);line-height:1.6}
+.small{font-size:12px;color:var(--muted);line-height:1.6}
+.login{max-width:470px;margin:50px auto}
+footer{text-align:center;padding:30px;color:var(--muted);font-size:12px}
+@media(max-width:650px){
+  .grid{grid-template-columns:1fr}
+  .panel{padding:18px}
+  h1{font-size:24px}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">Food<span>Share</span> <small style="font-size:12px;color:#c6d9d2"> / Donor Portal</small></div>
+  <nav>
+    <a href="index.html">Home</a>
+    <a href="partnerships.html">Partnerships</a>
+    <button id="logoutBtn" class="hidden">Sign out</button>
+  </nav>
+</header>
+
+<main>
+  <section id="loginSection" class="panel login">
+    <h1>Food donor portal</h1>
+    <p class="subtitle">Register your food business or sign in to manage your donor verification application.</p>
+
+    <div id="authMessage" class="notice hidden"></div>
+
+    <div id="authTabs" style="display:flex;gap:8px;margin-bottom:20px">
+      <button class="primary" id="showLogin">Sign in</button>
+      <button class="neutral" id="showSignup">Create account</button>
+    </div>
+
+    <form id="loginForm">
+      <div class="field">
+        <label>Email address</label>
+        <input type="email" id="loginEmail" required autocomplete="email">
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <input type="password" id="loginPassword" required autocomplete="current-password">
+      </div>
+      <button class="primary" type="submit" id="loginButton">Sign in</button>
+    </form>
+
+    <form id="signupForm" class="hidden">
+      <div class="field">
+        <label>Business / organisation name *</label>
+        <input id="signupOrg" required maxlength="180">
+      </div>
+      <div class="field">
+        <label>Your full name *</label>
+        <input id="signupName" required maxlength="120">
+      </div>
+      <div class="field">
+        <label>Email address *</label>
+        <input type="email" id="signupEmail" required autocomplete="email">
+      </div>
+      <div class="field">
+        <label>Create password *</label>
+        <input type="password" id="signupPassword" required minlength="8" autocomplete="new-password">
+      </div>
+      <button class="primary" type="submit" id="signupButton">Create donor account</button>
+      <p class="small">If email confirmation is enabled in your Supabase project, confirm your email before signing in.</p>
+    </form>
+  </section>
+
+  <section id="portalSection" class="hidden">
+    <h1>Donor verification</h1>
+    <p class="subtitle">Submit your organisation details to become a verified FoodShare food donor.</p>
+
+    <div id="portalMessage" class="notice hidden"></div>
+
+    <section class="panel">
+      <h2>Your account</h2>
+      <p id="accountInfo" class="small"></p>
+      <p class="small">Donor verification is an internal FoodShare review. It does not constitute government accreditation, an FSSAI licence or food safety certification.</p>
+    </section>
+
+    <section class="panel">
+      <h2>Submit organisation details</h2>
+      <p class="small">Provide accurate details. You may submit supporting business documents for review.</p>
+
+      <form id="applicationForm">
+        <div class="grid">
+          <div class="field">
+            <label>Organisation / business name *</label>
+            <input id="organizationName" required maxlength="180">
+          </div>
+          <div class="field">
+            <label>Business type *</label>
+            <select id="businessType" required>
+              <option value="">Select business type</option>
+              <option value="restaurant">Restaurant</option>
+              <option value="hotel">Hotel</option>
+              <option value="caterer">Caterer</option>
+              <option value="cafeteria">Cafeteria / Canteen</option>
+              <option value="event_organiser">Event organiser</option>
+              <option value="food_business">Other food business</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Registration number</label>
+            <input id="registrationNumber" maxlength="100"
+              placeholder="Business registration / FSSAI number, if applicable">
+          </div>
+          <div class="field">
+            <label>Contact person *</label>
+            <input id="contactPerson" required maxlength="120">
+          </div>
+          <div class="field">
+            <label>Official email *</label>
+            <input id="officialEmail" type="email" required maxlength="180">
+          </div>
+          <div class="field">
+            <label>Phone number *</label>
+            <input id="phone" type="tel" required maxlength="25">
+          </div>
+          <div class="field">
+            <label>City *</label>
+            <input id="city" required maxlength="100">
+          </div>
+          <div class="field">
+            <label>Website (optional)</label>
+            <input id="website" type="url" placeholder="https://">
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Full business address *</label>
+          <textarea id="address" required maxlength="1000"></textarea>
+        </div>
+
+        <div class="field">
+          <label>Supporting document (PDF, JPG or PNG)</label>
+          <input id="documentFile" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png">
+          <p class="small">Maximum 10 MB. Upload a relevant business registration, licence or other supporting document. Do not upload documents you are not authorised to share.</p>
+        </div>
+
+        <label style="display:flex;gap:9px;align-items:flex-start;font-weight:500;margin-bottom:18px">
+          <input type="checkbox" id="declaration" required style="width:auto;margin-top:3px">
+          <span class="small">I confirm that the information submitted is accurate and that I am authorised to submit this application on behalf of the organisation.</span>
+        </label>
+
+        <button class="primary" type="submit" id="submitButton">Submit for verification</button>
+      </form>
+    </section>
+
+    <section class="panel">
+      <h2>Application history</h2>
+      <div id="applicationList">
+        <p class="small">Loading applications...</p>
+      </div>
+    </section>
+  </section>
+</main>
+
+<footer>FoodShare · Food Donor Registration and Verification</footer>
+
+<script>
+(() => {
+  const config = window.FOODSHARE_CONFIG || {};
+  const $ = id => document.getElementById(id);
+
+  if (!config.supabaseUrl || !config.supabaseKey) {
+    $("authMessage").textContent = "Supabase configuration missing. Check assets/js/config.js.";
+    $("authMessage").classList.remove("hidden");
+    return;
+  }
+
+  const db = window.supabase.createClient(
+    config.supabaseUrl,
+    config.supabaseKey
+  );
+
+  let user = null;
+  let profile = null;
+
+  function showMessage(id, text, type = "info") {
+    const el = $(id);
+    el.textContent = text;
+    el.className = "notice " + (
+      type === "error" ? "error" :
+      type === "success" ? "success" : ""
+    );
+    el.classList.remove("hidden");
+    window.scrollTo({top:0,behavior:"smooth"});
+  }
+
+  function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, c => ({
+      "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+    }[c]));
+  }
+
+  function authMode(mode) {
+    $("loginForm").classList.toggle("hidden", mode !== "login");
+    $("signupForm").classList.toggle("hidden", mode !== "signup");
+    $("showLogin").className = mode === "login" ? "primary" : "neutral";
+    $("showSignup").className = mode === "signup" ? "primary" : "neutral";
+    $("authMessage").classList.add("hidden");
+  }
+
+  $("showLogin").addEventListener("click", () => authMode("login"));
+  $("showSignup").addEventListener("click", () => authMode("signup"));
+
+  async function loadProfile() {
+    const {data, error} = await db.from("profiles")
+      .select("id,full_name,role,organization_name")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    if (error) throw error;
+    profile = data;
+
+    if (!profile || profile.role !== "donor") {
+      throw new Error(
+        "This account is not registered with the donor role. Please use a donor account."
+      );
+    }
+  }
+
+  async function enterPortal(authUser) {
+    user = authUser;
+
+    await loadProfile();
+
+    $("loginSection").classList.add("hidden");
+    $("portalSection").classList.remove("hidden");
+    $("logoutBtn").classList.remove("hidden");
+
+    $("accountInfo").textContent =
+      "Signed in as " + (profile.full_name || user.email) +
+      " · " + user.email;
+
+    if (profile.organization_name) {
+      $("organizationName").value = profile.organization_name;
+    }
+    if (profile.full_name) {
+      $("contactPerson").value = profile.full_name;
+    }
+    $("officialEmail").value = user.email || "";
+
+    await loadApplications();
+  }
+
+  async function loadApplications() {
+    const {data, error} = await db
+      .from("donor_verification_applications")
+      .select("id,organization_name,business_type,verification_status,submitted_at,reviewed_at,review_notes,document_path")
+      .eq("user_id", user.id)
+      .order("submitted_at", {ascending:false});
+
+    if (error) throw error;
+
+    if (!data || !data.length) {
+      $("applicationList").innerHTML =
+        '<p class="small">No applications submitted yet.</p>';
+      return;
+    }
+
+    $("applicationList").innerHTML = data.map(app => `
+      <article class="application">
+        <strong>${escapeHTML(app.organization_name)}</strong>
+        <p>Business type: ${escapeHTML(app.business_type.replaceAll("_"," "))}</p>
+        <p>Submitted: ${new Date(app.submitted_at).toLocaleString("en-IN")}</p>
+        <span class="status ${escapeHTML(app.verification_status)}">${escapeHTML(app.verification_status)}</span>
+        ${app.reviewed_at ? `<p>Reviewed: ${new Date(app.reviewed_at).toLocaleString("en-IN")}</p>` : ""}
+        ${app.review_notes ? `<p>Review note: ${escapeHTML(app.review_notes)}</p>` : ""}
+        ${app.document_path ? `<button class="secondary" data-document="${escapeHTML(app.document_path)}">View submitted document</button>` : ""}
+      </article>
+    `).join("");
+  }
+
+  $("applicationList").addEventListener("click", async event => {
+    const button = event.target.closest("button[data-document]");
+    if (!button) return;
+
+    button.disabled = true;
+
+    try {
+      const {data, error} = await db.storage
+        .from("donor-verification-documents")
+        .createSignedUrl(button.dataset.document, 60);
+
+      if (error) throw error;
+      window.open(data.signedUrl, "_blank", "noopener,noreferrer");
+    } catch (err) {
+      showMessage("portalMessage", err.message, "error");
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  $("loginForm").addEventListener("submit", async event => {
+    event.preventDefault();
+    $("loginButton").disabled = true;
+
+    try {
+      const {data, error} = await db.auth.signInWithPassword({
+        email: $("loginEmail").value.trim(),
+        password: $("loginPassword").value
+      });
+      if (error) throw error;
+      await enterPortal(data.user);
+    } catch (err) {
+      showMessage("authMessage", err.message, "error");
+    } finally {
+      $("loginButton").disabled = false;
+    }
+  });
+
+  $("signupForm").addEventListener("submit", async event => {
+    event.preventDefault();
+    $("signupButton").disabled = true;
+
+    try {
+      const email = $("signupEmail").value.trim();
+      const organization = $("signupOrg").value.trim();
+      const fullName = $("signupName").value.trim();
+
+      const {data, error} = await db.auth.signUp({
+        email,
+        password: $("signupPassword").value,
+        options: {
+          data: {
+            role: "donor",
+            full_name: fullName,
+            organization_name: organization
+          }
+        }
+      });
+
+      if (error) throw error;
+
+      if (data.session && data.user) {
+        await enterPortal(data.user);
+      } else {
+        showMessage(
+          "authMessage",
+          "Account created. Check your email for confirmation, then sign in to continue.",
+          "success"
+        );
+        authMode("login");
+      }
+    } catch (err) {
+      showMessage("authMessage", err.message, "error");
+    } finally {
+      $("signupButton").disabled = false;
+    }
+  });
+
+  $("applicationForm").addEventListener("submit", async event => {
+    event.preventDefault();
+
+    const button = $("submitButton");
+    button.disabled = true;
+    button.textContent = "Submitting...";
+
+    let uploadedPath = null;
+
+    try {
+      if (!$("declaration").checked) {
+        throw new Error("Please confirm the declaration.");
+      }
+
+      const file = $("documentFile").files[0];
+
+      if (file) {
+        const allowedTypes = [
+          "application/pdf", "image/jpeg", "image/png"
+        ];
+
+        if (!allowedTypes.includes(file.type)) {
+          throw new Error("Only PDF, JPG and PNG files are allowed.");
+        }
+
+        if (file.size > 10 * 1024 * 1024) {
+          throw new Error("Document must be smaller than 10 MB.");
+        }
+
+        const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+        uploadedPath = user.id + "/" + crypto.randomUUID() + "-" + safeName;
+
+        const {error: uploadError} = await db.storage
+          .from("donor-verification-documents")
+          .upload(uploadedPath, file, {
+            cacheControl: "3600",
+            upsert: false,
+            contentType: file.type
+          });
+
+        if (uploadError) throw uploadError;
+      }
+
+      const application = {
+        user_id: user.id,
+        organization_name: $("organizationName").value.trim(),
+        business_type: $("businessType").value,
+        registration_number: $("registrationNumber").value.trim() || null,
+        contact_person: $("contactPerson").value.trim(),
+        official_email: $("officialEmail").value.trim(),
+        phone: $("phone").value.trim(),
+        address: $("address").value.trim(),
+        city: $("city").value.trim(),
+        website: $("website").value.trim() || null,
+        document_path: uploadedPath,
+        verification_status: "pending"
+      };
+
+      const {error} = await db
+        .from("donor_verification_applications")
+        .insert(application);
+
+      if (error) {
+        if (uploadedPath) {
+          await db.storage.from("donor-verification-documents")
+            .remove([uploadedPath]);
+        }
+        throw error;
+      }
+
+      $("applicationForm").reset();
+      await loadApplications();
+      showMessage("portalMessage", "Your donor verification application has been submitted successfully.", "success");
+
+    } catch (err) {
+      showMessage("portalMessage", err.message || "Application could not be submitted.", "error");
+    } finally {
+      button.disabled = false;
+      button.textContent = "Submit for verification";
+    }
+  });
+
+  $("logoutBtn").addEventListener("click", async () => {
+    await db.auth.signOut();
+    user = null;
+    profile = null;
+    $("portalSection").classList.add("hidden");
+    $("loginSection").classList.remove("hidden");
+    $("logoutBtn").classList.add("hidden");
+    authMode("login");
+  });
+
+  db.auth.onAuthStateChange((event, session) => {
+    if (event === "SIGNED_OUT" || !session) {
+      $("portalSection").classList.add("hidden");
+      $("logoutBtn").classList.add("hidden");
+      $("loginSection").classList.remove("hidden");
+    }
+  });
+
+  (async () => {
+    try {
+      const {data, error} = await db.auth.getSession();
+      if (error) throw error;
+      if (data.session) await enterPortal(data.session.user);
+    } catch (err) {
+      showMessage("authMessage", err.message, "error");
+    }
+  })();
+})();
+</script>
+</body>
+</html>
