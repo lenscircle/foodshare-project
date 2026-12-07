@@ -1,3 +1,18 @@
+## Phase 1 public-site upgrade
+
+The Phase 1 refresh updates `index.html` and `assets/css/styles.css` only. Existing application logic, Supabase configuration, and database schema are preserved. No SQL migration is required for this phase.
+
+### Safe manual deployment
+
+1. Download a backup of the current repository before replacing files.
+2. In GitHub, replace `index.html` with the updated file from this package.
+3. Replace `assets/css/styles.css` with the updated stylesheet from this package.
+4. Leave `assets/js/app.js`, `assets/js/config.js`, and `supabase/schema.sql` unchanged.
+5. Commit the changes and wait for GitHub Pages to publish.
+6. Test the homepage, mobile navigation, login, demo mode, food listing filters, donation form, request flow, and dashboards.
+
+The new organisation CTAs reuse the existing signup and donation entry points. NGO self-registration is still self-declared in this MVP; the new page does not represent an NGO as verified. The impact counters continue to use the existing application data and no invented impact totals have been added.
+
 # FoodShare — Project 01
 
 A responsive community food-sharing web app built with HTML, CSS, vanilla JavaScript, Supabase and GitHub Pages.
@@ -92,3 +107,8 @@ foodshare/
 - No document verification for NGOs or donors.
 - No food-safety inspection or independent verification of listing content.
 - Dashboard approval flow is intended for small pilot use; a production launch should add operational review, abuse reporting, rate limiting and more extensive database tests.
+
+
+## Founder administration (Phase 2.2)
+
+After applying the Phase 2.2 founder-read migration and provisioning an active `founder` row in `team_members`, open `/admin.html` and sign in with the founder's existing FoodShare account. See `PHASE-2.2-INSTRUCTIONS.md` for deployment steps.
