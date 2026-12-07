@@ -1,0 +1,676 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#173b32">
+  <title>NGO Verification | FoodShare</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="assets/js/config.js"></script>
+  <style>
+    :root {
+      --green: #173b32;
+      --green2: #285b48;
+      --cream: #f7f7f0;
+      --paper: #fff;
+      --ink: #1d2b25;
+      --muted: #718078;
+      --line: #e3e9e3;
+      --gold: #d7a64b;
+      --red: #a83d37;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--cream);
+      color: var(--ink);
+      font-family: Inter, system-ui, -apple-system, sans-serif;
+    }
+    button, input, textarea { font: inherit; }
+    a { color: inherit; }
+    .top {
+      background: var(--green);
+      color: white;
+      padding: 20px 6%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 15px;
+    }
+    .brand { font-size: 23px; font-weight: 800; letter-spacing: -1px; }
+    .brand span { color: #b9d2a5; }
+    .top a { font-size: 13px; text-decoration: none; opacity: .9; }
+    .hero {
+      background: var(--green);
+      color: white;
+      padding: 48px 6% 75px;
+    }
+    .hero small {
+      color: #c4d9b9;
+      letter-spacing: 2px;
+      font-weight: 700;
+    }
+    .hero h1 {
+      font-size: clamp(32px, 5vw, 52px);
+      line-height: 1.08;
+      max-width: 700px;
+      margin: 18px 0;
+      letter-spacing: -2px;
+    }
+    .hero p {
+      max-width: 650px;
+      color: #d5e2d9;
+      line-height: 1.7;
+    }
+    main {
+      width: min(900px, 92%);
+      margin: -35px auto 70px;
+      position: relative;
+    }
+    .panel {
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: clamp(22px, 5vw, 38px);
+      margin-bottom: 20px;
+      box-shadow: 0 12px 40px #173b320d;
+    }
+    h2 { margin: 0 0 8px; font-size: 25px; }
+    .sub { color: var(--muted); line-height: 1.6; margin: 0 0 24px; }
+    .tabs { display: flex; gap: 10px; margin-bottom: 22px; }
+    .tab {
+      border: 1px solid var(--line);
+      background: white;
+      border-radius: 9px;
+      padding: 11px 17px;
+      cursor: pointer;
+      color: var(--muted);
+    }
+    .tab.active { background: var(--green); color: white; border-color: var(--green); }
+    .field { margin-bottom: 17px; }
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 7px;
+    }
+    input, textarea {
+      width: 100%;
+      padding: 13px 14px;
+      border: 1px solid #dce4dc;
+      border-radius: 9px;
+      outline: none;
+      background: #fff;
+      color: var(--ink);
+    }
+    input:focus, textarea:focus {
+      border-color: var(--green2);
+      box-shadow: 0 0 0 3px #285b4814;
+    }
+    textarea { min-height: 95px; resize: vertical; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+    .full { grid-column: 1 / -1; }
+    .btn {
+      border: 0;
+      background: var(--green);
+      color: white;
+      border-radius: 9px;
+      padding: 14px 20px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn:hover { background: var(--green2); }
+    .btn:disabled { opacity: .55; cursor: not-allowed; }
+    .btn.secondary {
+      background: white;
+      color: var(--green);
+      border: 1px solid var(--line);
+    }
+    .wide { width: 100%; }
+    .message {
+      padding: 12px 14px;
+      border-radius: 9px;
+      margin: 15px 0 0;
+      font-size: 13px;
+      line-height: 1.5;
+      display: none;
+    }
+    .message.show { display: block; }
+    .message.error { background: #fff0ee; color: var(--red); }
+    .message.success { background: #edf7ed; color: #28633d; }
+    .hidden { display: none !important; }
+    .hint { color: var(--muted); font-size: 12px; line-height: 1.6; }
+    .status-card {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 18px;
+      margin-top: 14px;
+    }
+    .status-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .status {
+      font-size: 11px;
+      text-transform: uppercase;
+      font-weight: 800;
+      letter-spacing: .7px;
+      padding: 7px 10px;
+      border-radius: 20px;
+    }
+    .pending { background: #fff4db; color: #946516; }
+    .approved { background: #e5f5e9; color: #28633d; }
+    .rejected { background: #ffeded; color: #a83d37; }
+    .status-card p { color: var(--muted); font-size: 13px; line-height: 1.6; }
+    .status-card button { margin-top: 5px; }
+    .footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 12px;
+      padding: 20px;
+    }
+    @media(max-width:650px) {
+      .grid { grid-template-columns: 1fr; }
+      .full { grid-column: auto; }
+      .hero { padding-top: 38px; }
+      .top { padding: 17px 5%; }
+    }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div class="brand">food<span>share</span></div>
+    <a href="index.html">← Back to FoodShare</a>
+  </header>
+
+  <section class="hero">
+    <small>PARTNER WITH FOODSHARE</small>
+    <h1>Stronger communities begin with collaboration.</h1>
+    <p>
+      Register your organisation, submit its verification documents
+      and build a responsible food-sharing partnership with FoodShare.
+    </p>
+  </section>
+
+  <main>
+    <section class="panel" id="authPanel">
+      <h2>Organisation access</h2>
+      <p class="sub">Create an NGO account or log in to continue your application.</p>
+
+      <div class="tabs">
+        <button class="tab active" id="signupTab" type="button">Create account</button>
+        <button class="tab" id="loginTab" type="button">Log in</button>
+      </div>
+
+      <form id="authForm">
+        <div class="field" id="nameWrap">
+          <label for="name">Contact person's name</label>
+          <input id="name" type="text" autocomplete="name" required>
+        </div>
+
+        <div class="field" id="orgWrap">
+          <label for="org">Organisation name</label>
+          <input id="org" type="text" autocomplete="organization" required>
+        </div>
+
+        <div class="field">
+          <label for="email">Email address</label>
+          <input id="email" type="email" autocomplete="email" required>
+        </div>
+
+        <div class="field">
+          <label for="password">Password</label>
+          <input id="password" type="password" minlength="8"
+                 autocomplete="new-password" required>
+        </div>
+
+        <button class="btn wide" id="authSubmit" type="submit">
+          Create NGO account
+        </button>
+        <div class="message" id="authMessage" role="status"></div>
+      </form>
+    </section>
+
+    <section class="panel hidden" id="workspace">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+        <div>
+          <h2 id="welcome">NGO verification</h2>
+          <p class="sub" style="margin-bottom:0">Manage your organisation's verification application.</p>
+        </div>
+        <button class="btn secondary" id="logoutButton" type="button">Log out</button>
+      </div>
+
+      <div class="status-card" id="applicationStatus">
+        <strong>Application status</strong>
+        <p>Loading your application...</p>
+      </div>
+
+      <div id="applicationFormWrap">
+        <div style="height:1px;background:var(--line);margin:26px 0"></div>
+        <h2>Organisation verification</h2>
+        <p class="sub">
+          Provide accurate details. FoodShare will review the information
+          and supporting document before approving the organisation.
+        </p>
+
+        <form id="applicationForm">
+          <div class="grid">
+            <div class="field">
+              <label for="organisation">Registered organisation name *</label>
+              <input id="organisation" maxlength="160" required>
+            </div>
+
+            <div class="field">
+              <label for="registration">Registration number *</label>
+              <input id="registration" maxlength="100" required>
+            </div>
+
+            <div class="field">
+              <label for="contactPerson">Contact person *</label>
+              <input id="contactPerson" maxlength="120" required>
+            </div>
+
+            <div class="field">
+              <label for="officialEmail">Official email *</label>
+              <input id="officialEmail" type="email" maxlength="254" required>
+            </div>
+
+            <div class="field">
+              <label for="phone">Contact phone *</label>
+              <input id="phone" type="tel" maxlength="30" required>
+            </div>
+
+            <div class="field">
+              <label for="website">Website (optional)</label>
+              <input id="website" type="url" placeholder="https://example.org">
+            </div>
+
+            <div class="field full">
+              <label for="address">Registered / operational address *</label>
+              <textarea id="address" maxlength="500" required></textarea>
+            </div>
+
+            <div class="field full">
+              <label for="document">Registration certificate / supporting document *</label>
+              <input id="document" type="file"
+                     accept=".pdf,.jpg,.jpeg,.png"
+                     required>
+              <p class="hint">
+                Accepted formats: PDF, JPG or PNG. Maximum size: 10 MB.
+                Upload only documents your organisation is authorised to share.
+              </p>
+            </div>
+          </div>
+
+          <button class="btn wide" id="submitApplication" type="submit">
+            Submit for verification
+          </button>
+          <div class="message" id="applicationMessage" role="status"></div>
+        </form>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Verification process</h2>
+      <p class="sub" style="margin-bottom:12px">
+        1. Create an NGO account.<br>
+        2. Submit organisation information and supporting documents.<br>
+        3. FoodShare reviews the application.<br>
+        4. The application status is updated in your portal.
+      </p>
+      <p class="hint">
+        Registration does not automatically mean verification or partnership.
+        FoodShare verification is an internal platform review, not government
+        accreditation or a food-safety certification.
+      </p>
+    </section>
+  </main>
+
+  <div class="footer">FoodShare · Good food. Shared good.</div>
+
+  <script>
+  (() => {
+    "use strict";
+
+    const config = window.FOODSHARE_CONFIG || {};
+    const configured = Boolean(
+      config.supabaseUrl &&
+      config.supabaseKey &&
+      window.supabase
+    );
+
+    const db = configured
+      ? window.supabase.createClient(config.supabaseUrl, config.supabaseKey)
+      : null;
+
+    let user = null;
+    let profile = null;
+    let mode = "signup";
+    let applications = [];
+
+    const $ = id => document.getElementById(id);
+
+    function message(id, text, type = "success") {
+      const el = $(id);
+      el.textContent = text;
+      el.className = "message show " + type;
+    }
+
+    function clearMessage(id) {
+      const el = $(id);
+      el.textContent = "";
+      el.className = "message";
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? "").replace(/[&<>"']/g, c => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      }[c]));
+    }
+
+    function setMode(next) {
+      mode = next;
+      $("signupTab").classList.toggle("active", mode === "signup");
+      $("loginTab").classList.toggle("active", mode === "login");
+      $("nameWrap").classList.toggle("hidden", mode === "login");
+      $("orgWrap").classList.toggle("hidden", mode === "login");
+      $("name").required = mode === "signup";
+      $("org").required = mode === "signup";
+      $("password").autocomplete =
+        mode === "signup" ? "new-password" : "current-password";
+      $("authSubmit").textContent =
+        mode === "signup" ? "Create NGO account" : "Log in";
+      clearMessage("authMessage");
+    }
+
+    function showAuth() {
+      $("authPanel").classList.remove("hidden");
+      $("workspace").classList.add("hidden");
+    }
+
+    function showWorkspace() {
+      $("authPanel").classList.add("hidden");
+      $("workspace").classList.remove("hidden");
+    }
+
+    async function loadProfile() {
+      const { data, error } = await db
+        .from("profiles")
+        .select("id,full_name,role,organization_name")
+        .eq("id", user.id)
+        .maybeSingle();
+
+      if (error) throw error;
+      if (!data) throw new Error("Your FoodShare profile was not found.");
+
+      if (data.role !== "ngo") {
+        throw new Error(
+          "This account is not registered with the NGO role. Please use an NGO account."
+        );
+      }
+
+      profile = data;
+    }
+
+    async function loadApplications() {
+      const { data, error } = await db
+        .from("ngo_verification_applications")
+        .select(
+          "id,organization_name,registration_number,verification_status,submitted_at,reviewed_at,review_notes,document_path"
+        )
+        .eq("user_id", user.id)
+        .order("submitted_at", { ascending: false });
+
+      if (error) throw error;
+      applications = data || [];
+      renderApplications();
+    }
+
+    function renderApplications() {
+      const container = $("applicationStatus");
+      const pending = applications.some(
+        app => app.verification_status === "pending"
+      );
+
+      if (!applications.length) {
+        container.innerHTML = `
+          <strong>No application submitted yet</strong>
+          <p>Complete the verification form below to begin.</p>
+        `;
+        $("applicationFormWrap").classList.remove("hidden");
+        $("submitApplication").disabled = false;
+        return;
+      }
+
+      container.innerHTML = applications.map(app => {
+        const status = escapeHtml(app.verification_status);
+        const date = app.submitted_at
+          ? new Date(app.submitted_at).toLocaleDateString("en-IN")
+          : "—";
+
+        return `
+          <div class="status-card">
+            <div class="status-top">
+              <strong>${escapeHtml(app.organization_name)}</strong>
+              <span class="status ${status}">${status}</span>
+            </div>
+            <p>Registration number: ${escapeHtml(app.registration_number)}</p>
+            <p>Submitted: ${escapeHtml(date)}</p>
+            ${
+              app.review_notes
+                ? `<p><strong>Review note:</strong> ${escapeHtml(app.review_notes)}</p>`
+                : ""
+            }
+            ${
+              app.document_path
+                ? `<button class="btn secondary" type="button"
+                    data-document="${escapeHtml(app.document_path)}">
+                    View submitted document
+                   </button>`
+                : ""
+            }
+          </div>
+        `;
+      }).join("");
+
+      container.querySelectorAll("[data-document]").forEach(button => {
+        button.addEventListener("click", () =>
+          openDocument(button.dataset.document)
+        );
+      });
+
+      $("applicationFormWrap").classList.toggle("hidden", pending);
+      $("submitApplication").disabled = pending;
+
+      if (pending) {
+        const note = document.createElement("p");
+        note.textContent =
+          "Your application is under review. You can submit a new application if a previous one has been rejected.";
+        container.appendChild(note);
+      }
+    }
+
+    async function openDocument(path) {
+      const { data, error } = await db.storage
+        .from("ngo-verification-documents")
+        .createSignedUrl(path, 60);
+
+      if (error) {
+        message("applicationMessage", error.message, "error");
+        return;
+      }
+
+      window.open(data.signedUrl, "_blank", "noopener");
+    }
+
+    async function handleAuth(event) {
+      event.preventDefault();
+
+      if (!db) {
+        message(
+          "authMessage",
+          "Supabase configuration is missing. Check assets/js/config.js.",
+          "error"
+        );
+        return;
+      }
+
+      const button = $("authSubmit");
+      button.disabled = true;
+      clearMessage("authMessage");
+
+      try {
+        const email = $("email").value.trim();
+        const password = $("password").value;
+
+        if (mode === "signup") {
+          const fullName = $("name").value.trim();
+          const organisation = $("org").value.trim();
+
+          if (!fullName || !organisation) {
+            throw new Error("Enter your name and organisation name.");
+          }
+
+          const { data, error } = await db.auth.signUp({
+            email,
+            password,
+            options: {
+              emailRedirectTo:
+                "https://lenscircle.github.io/foodshare-project/ngo.html",
+              data: {
+                full_name: fullName,
+                role: "ngo",
+                organization_name: organisation
+              }
+            }
+          });
+
+          if (error) throw error;
+
+          if (!data.session) {
+            setMode("login");
+            message(
+              "authMessage",
+              "Account created. Check your email and confirm your address, then log in here."
+            );
+            return;
+          }
+
+          user = data.user;
+        } else {
+          const { data, error } = await db.auth.signInWithPassword({
+            email,
+            password
+          });
+
+          if (error) throw error;
+          user = data.user;
+        }
+
+        await enterWorkspace();
+      } catch (error) {
+        message(
+          "authMessage",
+          error.message || "Could not complete authentication.",
+          "error"
+        );
+      } finally {
+        button.disabled = false;
+        button.textContent =
+          mode === "signup" ? "Create NGO account" : "Log in";
+      }
+    }
+
+    async function enterWorkspace() {
+      await loadProfile();
+      $("welcome").textContent =
+        profile.organization_name || "NGO verification";
+      showWorkspace();
+      await loadApplications();
+    }
+
+    async function handleApplication(event) {
+      event.preventDefault();
+
+      if (!user || !profile || profile.role !== "ngo") {
+        message(
+          "applicationMessage",
+          "Please log in with an NGO account first.",
+          "error"
+        );
+        return;
+      }
+
+      const file = $("document").files[0];
+
+      if (!file) {
+        message(
+          "applicationMessage",
+          "Please select your organisation's supporting document.",
+          "error"
+        );
+        return;
+      }
+
+      const allowed = [
+        "application/pdf",
+        "image/jpeg",
+        "image/png"
+      ];
+
+      if (!allowed.includes(file.type)) {
+        message(
+          "applicationMessage",
+          "Only PDF, JPG and PNG documents are accepted.",
+          "error"
+        );
+        return;
+      }
+
+      if (file.size > 10 * 1024 * 1024) {
+        message(
+          "applicationMessage",
+          "The file must be smaller than 10 MB.",
+          "error"
+        );
+        return;
+      }
+
+      const website = $("website").value.trim();
+
+      if (website) {
+        try {
+          const parsed = new URL(website);
+          if (!["http:", "https:"].includes(parsed.protocol)) {
+            throw new Error();
+          }
+        } catch {
+          message(
+            "applicationMessage",
+            "Enter a valid website URL beginning with https:// or http://.",
+            "error"
+          );
+          return;
+        }
+      }
+
+      const button = $("submitApplication");
+      button.disabled = true;
+      button.textContent = "Uploading document…";
+      clearMessage("applicationMessage");
+
+      try {
+        const safeName = file.name
+          .toLowerCase()
+          .replace(/[^a-z0-9._-]/g, "-")
+          .slice(-100);
+
+        const path =
+    
