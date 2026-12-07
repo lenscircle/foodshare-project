@@ -1,0 +1,462 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FoodShare | Donate Surplus Food</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/js/config.js"></script>
+<style>
+:root{
+  --dark:#102a27;--green:#16845b;--bg:#f5f7f9;
+  --text:#182230;--muted:#667085;--line:#e5e9ef;
+  --red:#b42318;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);
+font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:var(--dark);color:white;padding:17px 5%;
+display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}
+.brand{font-size:21px;font-weight:800}
+.brand span{color:#65d6a5}
+nav{display:flex;gap:15px;align-items:center;flex-wrap:wrap}
+nav a,nav button{color:#e8f4ef;text-decoration:none;background:none;border:0;cursor:pointer;font-size:13px}
+main{max-width:950px;margin:32px auto;padding:0 18px}
+h1{font-size:28px;margin:0 0 8px}
+h2{font-size:19px;margin:0 0 16px}
+.subtitle{color:var(--muted);font-size:14px;line-height:1.6;margin:0 0 24px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:23px;margin-bottom:19px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+.field{margin-bottom:14px}
+label{display:block;font-size:13px;font-weight:700;margin-bottom:7px}
+input,select,textarea{width:100%;padding:12px;border:1px solid #d0d5dd;border-radius:8px;font:inherit;font-size:14px;background:#fff}
+textarea{min-height:85px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:2px solid #b9ddce;border-color:var(--green)}
+button{padding:11px 16px;border:0;border-radius:8px;font-weight:700;cursor:pointer;font-size:13px}
+.primary{background:var(--green);color:white}
+.secondary{background:#e9f5ef;color:#146c48}
+.neutral{background:#edf0f4;color:#344054}
+button:disabled{opacity:.5;cursor:not-allowed}
+.notice{padding:13px 15px;border-radius:9px;font-size:13px;line-height:1.6;margin-bottom:15px;background:#edf3ff;color:#244b91}
+.notice.error{background:#fff0ee;color:var(--red)}
+.notice.success{background:#e9f7f0;color:#146c48}
+.hidden{display:none!important}
+.small{font-size:12px;color:var(--muted);line-height:1.6}
+.declaration{display:flex;gap:10px;align-items:flex-start;font-weight:500;margin:18px 0}
+.declaration input{width:auto;margin-top:3px}
+.listing{border:1px solid var(--line);border-radius:10px;padding:15px;margin:10px 0}
+.listing h3{margin:0 0 7px;font-size:16px}
+.listing p{font-size:13px;color:var(--muted);line-height:1.5;margin:5px 0}
+.status{display:inline-block;padding:5px 10px;border-radius:30px;font-size:11px;font-weight:750;background:#e9f7f0;color:#146c48}
+.login{max-width:430px;margin:55px auto}
+footer{text-align:center;padding:28px;color:var(--muted);font-size:12px}
+@media(max-width:650px){
+ .grid{grid-template-columns:1fr}
+ .panel{padding:17px}
+ h1{font-size:24px}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">Food<span>Share</span> <small style="font-size:12px;color:#c6d9d2"> / Donor Portal</small></div>
+  <nav>
+    <a href="donor.html">Donor verification</a>
+    <a href="index.html">Home</a>
+    <button id="logoutBtn" class="hidden">Sign out</button>
+  </nav>
+</header>
+
+<main>
+  <section id="loginSection" class="panel login">
+    <h1>Food donation portal</h1>
+    <p class="subtitle">Sign in using your approved FoodShare donor account.</p>
+    <div id="loginMessage" class="notice hidden"></div>
+    <form id="loginForm">
+      <div class="field">
+        <label>Email address</label>
+        <input id="email" type="email" required autocomplete="email">
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <input id="password" type="password" required autocomplete="current-password">
+      </div>
+      <button class="primary" id="loginButton">Sign in</button>
+    </form>
+    <p class="small">Not registered? <a href="donor.html">Apply as a donor</a>.</p>
+  </section>
+
+  <section id="portalSection" class="hidden">
+    <h1>Donate surplus food</h1>
+    <p class="subtitle">Submit safe, suitable surplus food for collection by verified FoodShare partners.</p>
+
+    <div id="portalMessage" class="notice hidden"></div>
+
+    <section class="panel">
+      <h2>Donor account</h2>
+      <p id="accountInfo" class="small"></p>
+      <span class="status">Verified donor</span>
+    </section>
+
+    <form id="donationForm">
+      <section class="panel">
+        <h2>1. Food details</h2>
+        <div class="field">
+          <label>Food name / title *</label>
+          <input id="title" required maxlength="150" placeholder="e.g. Fresh vegetable pulao">
+        </div>
+        <div class="field">
+          <label>Description *</label>
+          <textarea id="description" required maxlength="1500" placeholder="Describe the food, preparation and condition"></textarea>
+        </div>
+        <div class="grid">
+          <div class="field">
+            <label>Food category *</label>
+            <select id="foodType" required>
+              <option value="">Select category</option>
+              <option value="veg">Vegetarian</option>
+              <option value="non-veg">Non-vegetarian</option>
+              <option value="vegan">Vegan</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Quantity *</label>
+            <input id="quantity" required maxlength="80" placeholder="e.g. 8 kg or 20 packets">
+          </div>
+          <div class="field">
+            <label>Estimated servings *</label>
+            <input id="servings" type="number" min="1" max="100000" required>
+          </div>
+          <div class="field">
+            <label>Packaging condition *</label>
+            <select id="packaging" required>
+              <option value="">Select packaging</option>
+              <option value="sealed">Sealed packaging</option>
+              <option value="covered">Covered containers</option>
+              <option value="food_grade_container">Food-grade containers</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>2. Preparation and food safety</h2>
+        <div class="grid">
+          <div class="field">
+            <label>Preparation date and time *</label>
+            <input id="preparedAt" type="datetime-local" required>
+          </div>
+          <div class="field">
+            <label>Safe consumption deadline *</label>
+            <input id="safeUntil" type="datetime-local" required>
+          </div>
+        </div>
+        <div class="field">
+          <label>Storage conditions *</label>
+          <textarea id="storageNotes" required maxlength="1000" placeholder="e.g. Refrigerated, maintained hot, stored in covered containers. State actual conditions."></textarea>
+        </div>
+        <div class="field">
+          <label>Allergen information</label>
+          <textarea id="allergens" maxlength="1000" placeholder="List known allergens or state 'Not known' if you cannot confirm."></textarea>
+        </div>
+        <p class="small">
+          Only food that is safe and suitable for human consumption may be offered.
+          Do not list food that has been served to customers, contaminated, improperly stored,
+          or held beyond its safe consumption period. Enter accurate preparation and storage information.
+          FoodShare review does not replace the donor's food safety responsibilities.
+        </p>
+      </section>
+
+      <section class="panel">
+        <h2>3. Collection information</h2>
+        <div class="field">
+          <label>Pickup location / area *</label>
+          <input id="pickupArea" required maxlength="250" placeholder="Full collection address or identifiable location">
+        </div>
+        <div class="field">
+          <label>Collection time window *</label>
+          <input id="pickupWindow" required maxlength="180" placeholder="e.g. Today, 5 PM–7 PM">
+        </div>
+        <div class="field">
+          <label>Pickup instructions</label>
+          <textarea id="pickupInstructions" maxlength="1000" placeholder="Contact person, entrance instructions or collection requirements"></textarea>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>4. Safety declaration</h2>
+        <label class="declaration">
+          <input type="checkbox" id="safetyDeclaration" required>
+          <span class="small">
+            I confirm that the food offered is suitable for human consumption,
+            has been handled and stored appropriately, and that the preparation,
+            storage, allergen and safe-consumption information supplied is accurate.
+            I will not offer previously served or contaminated food.
+          </span>
+        </label>
+        <button class="primary" type="submit" id="submitButton">Submit food donation</button>
+      </section>
+    </form>
+
+    <section class="panel">
+      <h2>My food listings</h2>
+      <div id="listingList">
+        <p class="small">Loading your listings...</p>
+      </div>
+    </section>
+  </section>
+</main>
+
+<footer>FoodShare · Responsible food rescue</footer>
+
+<script>
+(() => {
+  const config = window.FOODSHARE_CONFIG || {};
+  const $ = id => document.getElementById(id);
+
+  if (!config.supabaseUrl || !config.supabaseKey) {
+    $("loginMessage").textContent = "Supabase configuration missing. Check assets/js/config.js.";
+    $("loginMessage").classList.remove("hidden");
+    return;
+  }
+
+  const db = window.supabase.createClient(
+    config.supabaseUrl,
+    config.supabaseKey
+  );
+
+  let user = null;
+  let profile = null;
+
+  function showMessage(id, text, type = "info") {
+    const el = $(id);
+    el.textContent = text;
+    el.className = "notice " + (
+      type === "error" ? "error" :
+      type === "success" ? "success" : ""
+    );
+    el.classList.remove("hidden");
+    window.scrollTo({top:0,behavior:"smooth"});
+  }
+
+  function localDateTime(value) {
+    if (!value) return null;
+    const d = new Date(value);
+    if (Number.isNaN(d.getTime())) return null;
+    return d.toISOString();
+  }
+
+  function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, c => ({
+      "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+    }[c]));
+  }
+
+  async function loadProfile() {
+    const {data, error} = await db.from("profiles")
+      .select("id,full_name,role,organization_name")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    if (error) throw error;
+    profile = data;
+
+    if (!profile || profile.role !== "donor") {
+      throw new Error("This account is not registered as a donor.");
+    }
+  }
+
+  async function checkDonorApproval() {
+    const {data, error} = await db
+      .from("donor_verification_applications")
+      .select("id,organization_name,verification_status")
+      .eq("user_id", user.id)
+      .eq("verification_status", "approved")
+      .order("submitted_at", {ascending:false})
+      .limit(1);
+
+    if (error) throw error;
+
+    if (!data || data.length === 0) {
+      throw new Error("Your donor account is not approved yet. Please check your application status in the donor portal.");
+    }
+
+    return data[0];
+  }
+
+  async function enterPortal(authUser) {
+    user = authUser;
+    await loadProfile();
+    const application = await checkDonorApproval();
+
+    $("loginSection").classList.add("hidden");
+    $("portalSection").classList.remove("hidden");
+    $("logoutBtn").classList.remove("hidden");
+
+    $("accountInfo").textContent =
+      (profile.organization_name || application.organization_name) +
+      " · " + user.email;
+
+    await loadListings();
+  }
+
+  async function loadListings() {
+    $("listingList").innerHTML = '<p class="small">Loading listings...</p>';
+
+    const {data, error} = await db.from("food_listings")
+      .select("id,title,quantity,servings,status,expires_at,created_at")
+      .eq("donor_id", user.id)
+      .order("created_at", {ascending:false})
+      .limit(100);
+
+    if (error) throw error;
+
+    if (!data || !data.length) {
+      $("listingList").innerHTML = '<p class="small">You have not submitted any food listings yet.</p>';
+      return;
+    }
+
+    $("listingList").innerHTML = data.map(item => `
+      <article class="listing">
+        <h3>${escapeHTML(item.title)}</h3>
+        <p>Quantity: ${escapeHTML(item.quantity)} · Servings: ${escapeHTML(item.servings)}</p>
+        <p>Status: <strong>${escapeHTML(item.status)}</strong></p>
+        <p>Created: ${new Date(item.created_at).toLocaleString("en-IN")}</p>
+        <p>Listed deadline: ${item.expires_at ? new Date(item.expires_at).toLocaleString("en-IN") : "Not available"}</p>
+      </article>
+    `).join("");
+  }
+
+  $("loginForm").addEventListener("submit", async event => {
+    event.preventDefault();
+    $("loginButton").disabled = true;
+
+    try {
+      const {data, error} = await db.auth.signInWithPassword({
+        email: $("email").value.trim(),
+        password: $("password").value
+      });
+
+      if (error) throw error;
+      await enterPortal(data.user);
+    } catch (err) {
+      showMessage("loginMessage", err.message || "Sign-in failed.", "error");
+    } finally {
+      $("loginButton").disabled = false;
+    }
+  });
+
+  $("donationForm").addEventListener("submit", async event => {
+    event.preventDefault();
+
+    const button = $("submitButton");
+    button.disabled = true;
+    button.textContent = "Submitting...";
+
+    try {
+      const preparedAt = localDateTime($("preparedAt").value);
+      const safeUntil = localDateTime($("safeUntil").value);
+
+      if (!preparedAt || !safeUntil) {
+        throw new Error("Enter valid preparation and safe-consumption times.");
+      }
+
+      if (new Date(preparedAt) > new Date(Date.now() + 5 * 60 * 1000)) {
+        throw new Error("Preparation time cannot be in the future.");
+      }
+
+      if (new Date(safeUntil) <= new Date(preparedAt)) {
+        throw new Error("Safe-consumption deadline must be after preparation time.");
+      }
+
+      if (new Date(safeUntil) <= new Date()) {
+        throw new Error("The safe-consumption deadline has already passed.");
+      }
+
+      const foodType = $("foodType").value;
+      const dietaryType = ({
+        "veg":"vegetarian",
+        "non-veg":"non_vegetarian",
+        "vegan":"vegan",
+        "other":"other"
+      })[foodType];
+
+      const record = {
+        donor_id: user.id,
+        title: $("title").value.trim(),
+        description: $("description").value.trim(),
+        food_type: foodType,
+        dietary_type: dietaryType,
+        quantity: $("quantity").value.trim(),
+        servings: Number($("servings").value),
+        pickup_area: $("pickupArea").value.trim(),
+        pickup_window: $("pickupWindow").value.trim(),
+        prepared_at: preparedAt,
+        safe_until: safeUntil,
+        expires_at: safeUntil,
+        packaging_status: $("packaging").value,
+        storage_notes: $("storageNotes").value.trim(),
+        allergen_info: $("allergens").value.trim() || "Not provided",
+        food_safety_confirmed: true,
+        pickup_instructions: $("pickupInstructions").value.trim() || null,
+        status: "available"
+      };
+
+      if (!Number.isInteger(record.servings) || record.servings < 1) {
+        throw new Error("Enter a valid number of servings.");
+      }
+
+      const {error} = await db.from("food_listings").insert(record);
+
+      if (error) throw error;
+
+      $("donationForm").reset();
+      await loadListings();
+
+      showMessage(
+        "portalMessage",
+        "Your food donation has been submitted successfully. It is now available for eligible FoodShare partners to view.",
+        "success"
+      );
+
+    } catch (err) {
+      showMessage("portalMessage", err.message || "Could not submit donation.", "error");
+    } finally {
+      button.disabled = false;
+      button.textContent = "Submit food donation";
+    }
+  });
+
+  $("logoutBtn").addEventListener("click", async () => {
+    await db.auth.signOut();
+    user = null;
+    $("portalSection").classList.add("hidden");
+    $("loginSection").classList.remove("hidden");
+    $("logoutBtn").classList.add("hidden");
+  });
+
+  db.auth.onAuthStateChange((event, session) => {
+    if (event === "SIGNED_OUT" || !session) {
+      $("portalSection").classList.add("hidden");
+      $("loginSection").classList.remove("hidden");
+      $("logoutBtn").classList.add("hidden");
+    }
+  });
+
+  (async () => {
+    try {
+      const {data, error} = await db.auth.getSession();
+      if (error) throw error;
+      if (data.session) await enterPortal(data.session.user);
+    } catch (err) {
+      showMessage("loginMessage", err.message || "Could not initialise donor portal.", "error");
+    }
+  })();
+})();
+</script>
+</body>
+</html>
