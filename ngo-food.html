@@ -1,0 +1,479 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FoodShare | NGO Food Rescue</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/js/config.js"></script>
+<style>
+:root{
+  --dark:#102a27;--green:#16845b;--bg:#f5f7f9;
+  --text:#182230;--muted:#667085;--line:#e5e9ef;
+  --red:#b42318;--blue:#2457c5;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);
+font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:var(--dark);color:#fff;padding:17px 5%;
+display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}
+.brand{font-size:21px;font-weight:800}
+.brand span{color:#65d6a5}
+nav{display:flex;gap:15px;align-items:center;flex-wrap:wrap}
+nav a,nav button{color:#e8f4ef;text-decoration:none;background:none;border:0;cursor:pointer;font-size:13px}
+main{max-width:1100px;margin:30px auto;padding:0 18px}
+h1{font-size:28px;margin:0 0 7px}
+h2{font-size:19px;margin:0 0 15px}
+.subtitle{color:var(--muted);font-size:14px;line-height:1.6;margin:0 0 24px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:18px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:12px;padding:15px}
+.stat small{color:var(--muted)}
+.stat strong{display:block;font-size:26px;margin-top:6px}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+input,select,textarea{width:100%;padding:11px;border:1px solid #d0d5dd;border-radius:8px;font:inherit;font-size:14px}
+textarea{min-height:80px;resize:vertical}
+button{padding:10px 14px;border:0;border-radius:8px;font-weight:700;cursor:pointer;font-size:13px}
+button:disabled{opacity:.5;cursor:not-allowed}
+.primary{background:var(--green);color:white}
+.secondary{background:#edf3ff;color:var(--blue)}
+.neutral{background:#edf0f4;color:#344054}
+.notice{padding:12px 14px;border-radius:9px;background:#edf3ff;color:#244b91;font-size:13px;line-height:1.5;margin-bottom:15px}
+.notice.error{background:#fff0ee;color:var(--red)}
+.notice.success{background:#e9f7f0;color:#146c48}
+.hidden{display:none!important}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.food-card{background:#fff;border:1px solid var(--line);border-radius:13px;padding:18px;margin-bottom:13px}
+.food-card h3{font-size:18px;margin:0 0 7px}
+.food-card p{font-size:13px;color:var(--muted);line-height:1.55;margin:6px 0}
+.food-card .description{color:var(--text);margin:10px 0}
+.tag{display:inline-block;padding:5px 9px;border-radius:30px;background:#e9f7f0;color:#146c48;font-size:11px;font-weight:750;margin:3px 4px 3px 0}
+.tag.blue{background:#edf3ff;color:#2457c5}
+.tag.orange{background:#fff4df;color:#946200}
+.food-actions{margin-top:14px}
+.food-actions textarea{margin-bottom:9px}
+.empty{text-align:center;padding:28px;color:var(--muted);font-size:14px}
+.login{max-width:430px;margin:55px auto}
+label{display:block;font-size:13px;font-weight:700;margin:12px 0 6px}
+.small{font-size:12px;color:var(--muted);line-height:1.6}
+.claim-row{border-bottom:1px solid var(--line);padding:13px 0}
+.claim-row:last-child{border-bottom:0}
+footer{text-align:center;padding:28px;color:var(--muted);font-size:12px}
+@media(max-width:650px){
+ .stats{grid-template-columns:1fr 1fr}
+ .grid{grid-template-columns:1fr}
+ .panel{padding:16px}
+ h1{font-size:24px}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">Food<span>Share</span> <small style="font-size:12px;color:#c6d9d2"> / NGO Rescue Portal</small></div>
+  <nav>
+    <a href="ngo.html">NGO Verification</a>
+    <a href="index.html">Home</a>
+    <button id="logoutBtn" class="hidden">Sign out</button>
+  </nav>
+</header>
+
+<main>
+  <section id="loginSection" class="panel login">
+    <h1>NGO food rescue</h1>
+    <p class="subtitle">Sign in using your verified FoodShare NGO account to discover available food donations.</p>
+    <div id="loginMessage" class="notice hidden"></div>
+    <form id="loginForm">
+      <label>Email address</label>
+      <input id="email" type="email" required autocomplete="email">
+      <label>Password</label>
+      <input id="password" type="password" required autocomplete="current-password">
+      <br><br>
+      <button class="primary" id="loginButton">Sign in</button>
+    </form>
+    <p class="small">Not verified yet? <a href="ngo.html">Apply for NGO verification</a>.</p>
+  </section>
+
+  <section id="appSection" class="hidden">
+    <h1>Food rescue opportunities</h1>
+    <p class="subtitle">Discover available surplus food and request collection for your organisation.</p>
+
+    <div id="appMessage" class="notice hidden"></div>
+
+    <section class="panel">
+      <h2>Organisation</h2>
+      <p id="accountInfo" class="small"></p>
+      <span class="tag">Verified NGO</span>
+    </section>
+
+    <div class="stats">
+      <div class="stat">
+        <small>Available listings</small>
+        <strong id="availableCount">0</strong>
+      </div>
+      <div class="stat">
+        <small>My requests</small>
+        <strong id="myClaimsCount">0</strong>
+      </div>
+      <div class="stat">
+        <small>Accepted requests</small>
+        <strong id="acceptedCount">0</strong>
+      </div>
+    </div>
+
+    <section class="panel">
+      <h2>Available food donations</h2>
+      <div class="toolbar">
+        <div style="flex:2;min-width:180px">
+          <input id="searchInput" placeholder="Search food or pickup area">
+        </div>
+        <div style="flex:1;min-width:150px">
+          <select id="foodFilter">
+            <option value="all">All food types</option>
+            <option value="veg">Vegetarian</option>
+            <option value="non-veg">Non-vegetarian</option>
+            <option value="vegan">Vegan</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+        <button class="secondary" id="refreshButton">Refresh</button>
+      </div>
+      <div id="foodList">
+        <div class="empty">Loading available donations...</div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>My collection requests</h2>
+      <p class="small">This section displays the current status recorded against your requests.</p>
+      <div id="claimList">
+        <div class="empty">Loading requests...</div>
+      </div>
+    </section>
+  </section>
+</main>
+
+<footer>FoodShare · Verified NGO food rescue</footer>
+
+<script>
+(() => {
+  const config = window.FOODSHARE_CONFIG || {};
+  const $ = id => document.getElementById(id);
+
+  if (!config.supabaseUrl || !config.supabaseKey) {
+    $("loginMessage").textContent =
+      "Supabase configuration missing. Check assets/js/config.js.";
+    $("loginMessage").classList.remove("hidden");
+    return;
+  }
+
+  const db = window.supabase.createClient(
+    config.supabaseUrl,
+    config.supabaseKey
+  );
+
+  let user = null;
+  let profile = null;
+  let foodListings = [];
+  let claims = [];
+
+  function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, c => ({
+      "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+    }[c]));
+  }
+
+  function showMessage(id, text, type = "info") {
+    const el = $(id);
+    el.textContent = text;
+    el.className = "notice " + (
+      type === "error" ? "error" :
+      type === "success" ? "success" : ""
+    );
+    el.classList.remove("hidden");
+    window.scrollTo({top:0,behavior:"smooth"});
+  }
+
+  function showLogin() {
+    $("loginSection").classList.remove("hidden");
+    $("appSection").classList.add("hidden");
+    $("logoutBtn").classList.add("hidden");
+  }
+
+  async function enterApp(authUser) {
+    user = authUser;
+
+    const {data: p, error: profileError} = await db
+      .from("profiles")
+      .select("id,full_name,role,organization_name")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    if (profileError) throw profileError;
+
+    profile = p;
+
+    if (!profile || profile.role !== "ngo") {
+      throw new Error("This account is not registered as an NGO account.");
+    }
+
+    const {data: approval, error: approvalError} = await db
+      .from("ngo_verification_applications")
+      .select("id,organization_name,verification_status")
+      .eq("user_id", user.id)
+      .eq("verification_status", "approved")
+      .order("submitted_at", {ascending:false})
+      .limit(1);
+
+    if (approvalError) throw approvalError;
+
+    if (!approval || !approval.length) {
+      throw new Error("Your NGO has not been approved yet. Please check your NGO verification portal.");
+    }
+
+    $("loginSection").classList.add("hidden");
+    $("appSection").classList.remove("hidden");
+    $("logoutBtn").classList.remove("hidden");
+
+    $("accountInfo").textContent =
+      (profile.organization_name || approval[0].organization_name) +
+      " · " + user.email;
+
+    await loadData();
+  }
+
+  async function loadData() {
+    $("foodList").innerHTML = '<div class="empty">Loading food listings...</div>';
+    $("claimList").innerHTML = '<div class="empty">Loading requests...</div>';
+
+    const now = new Date().toISOString();
+
+    const [foodResult, claimResult] = await Promise.all([
+      db.from("food_listings")
+        .select("id,donor_id,title,description,food_type,quantity,servings,pickup_area,pickup_window,expires_at,prepared_at,safe_until,packaging_status,storage_notes,allergen_info,pickup_instructions,created_at,status")
+        .eq("status", "available")
+        .gt("safe_until", now)
+        .order("created_at", {ascending:false})
+        .limit(300),
+
+      db.from("food_claims")
+        .select("id,listing_id,claimant_id,message,status,created_at")
+        .eq("claimant_id", user.id)
+        .order("created_at", {ascending:false})
+        .limit(300)
+    ]);
+
+    if (foodResult.error) throw foodResult.error;
+    if (claimResult.error) throw claimResult.error;
+
+    foodListings = foodResult.data || [];
+    claims = claimResult.data || [];
+
+    $("availableCount").textContent = foodListings.length;
+    $("myClaimsCount").textContent = claims.length;
+    $("acceptedCount").textContent = claims.filter(c =>
+      String(c.status || "").toLowerCase() === "accepted"
+    ).length;
+
+    renderFood();
+    renderClaims();
+  }
+
+  function renderFood() {
+    const query = $("searchInput").value.trim().toLowerCase();
+    const type = $("foodFilter").value;
+
+    const myListingIds = new Set(claims.map(c => c.listing_id));
+
+    const visible = foodListings.filter(item => {
+      const searchText = [
+        item.title,item.description,item.pickup_area,item.food_type
+      ].join(" ").toLowerCase();
+
+      return (!query || searchText.includes(query)) &&
+        (type === "all" || item.food_type === type);
+    });
+
+    if (!visible.length) {
+      $("foodList").innerHTML =
+        '<div class="empty">No eligible food donations are currently available.</div>';
+      return;
+    }
+
+    $("foodList").innerHTML = visible.map(item => {
+      const alreadyRequested = myListingIds.has(item.id);
+      const deadline = new Date(item.safe_until).toLocaleString("en-IN");
+      const prepared = new Date(item.prepared_at).toLocaleString("en-IN");
+
+      return `
+        <article class="food-card">
+          <h3>${escapeHTML(item.title)}</h3>
+          <span class="tag">${escapeHTML(item.food_type)}</span>
+          <span class="tag blue">${escapeHTML(item.packaging_status || "Packaging not specified")}</span>
+
+          <p class="description">${escapeHTML(item.description)}</p>
+
+          <div class="grid">
+            <div>
+              <p><strong>Quantity:</strong> ${escapeHTML(item.quantity)}</p>
+              <p><strong>Estimated servings:</strong> ${escapeHTML(item.servings)}</p>
+              <p><strong>Prepared:</strong> ${escapeHTML(prepared)}</p>
+              <p><strong>Safe until:</strong> ${escapeHTML(deadline)}</p>
+            </div>
+            <div>
+              <p><strong>Pickup area:</strong> ${escapeHTML(item.pickup_area)}</p>
+              <p><strong>Collection window:</strong> ${escapeHTML(item.pickup_window)}</p>
+              <p><strong>Storage:</strong> ${escapeHTML(item.storage_notes || "Not specified")}</p>
+              <p><strong>Allergens:</strong> ${escapeHTML(item.allergen_info || "Not specified")}</p>
+            </div>
+          </div>
+
+          ${item.pickup_instructions ? `<p><strong>Pickup instructions:</strong> ${escapeHTML(item.pickup_instructions)}</p>` : ""}
+
+          <div class="food-actions">
+            ${alreadyRequested
+              ? '<span class="tag orange">Request already submitted</span>'
+              : `
+                <label for="message-${item.id}">Message to donor (optional)</label>
+                <textarea id="message-${item.id}" maxlength="1000" placeholder="Tell the donor about your collection arrangements"></textarea>
+                <button class="primary" data-action="claim" data-id="${item.id}">Request this donation</button>
+              `
+            }
+          </div>
+        </article>
+      `;
+    }).join("");
+  }
+
+  function renderClaims() {
+    if (!claims.length) {
+      $("claimList").innerHTML =
+        '<div class="empty">You have not requested any donations yet.</div>';
+      return;
+    }
+
+    $("claimList").innerHTML = claims.map(claim => {
+      const listing = foodListings.find(l => l.id === claim.listing_id);
+      return `
+        <div class="claim-row">
+          <strong>${escapeHTML(listing?.title || "Food listing")}</strong>
+          <p class="small">Request submitted: ${new Date(claim.created_at).toLocaleString("en-IN")}</p>
+          <p class="small">Status: <strong>${escapeHTML(claim.status || "Pending")}</strong></p>
+          ${claim.message ? `<p class="small">Your message: ${escapeHTML(claim.message)}</p>` : ""}
+        </div>
+      `;
+    }).join("");
+  }
+
+  async function submitClaim(listingId, button) {
+    const listing = foodListings.find(l => l.id === listingId);
+    if (!listing) throw new Error("Food listing is no longer available.");
+
+    if (new Date(listing.safe_until) <= new Date()) {
+      throw new Error("The safe-consumption deadline has passed.");
+    }
+
+    const message = $("message-" + listingId)?.value.trim() || "";
+
+    const {data: existing, error: existingError} = await db
+      .from("food_claims")
+      .select("id")
+      .eq("listing_id", listingId)
+      .eq("claimant_id", user.id)
+      .limit(1);
+
+    if (existingError) throw existingError;
+
+    if (existing && existing.length) {
+      throw new Error("You have already requested this donation.");
+    }
+
+    button.disabled = true;
+    button.textContent = "Submitting...";
+
+    const {error} = await db.from("food_claims").insert({
+      listing_id: listingId,
+      claimant_id: user.id,
+      message: message || null
+    });
+
+    if (error) throw error;
+
+    await loadData();
+    showMessage(
+      "appMessage",
+      "Your collection request has been submitted. Wait for the donor's response before arranging pickup.",
+      "success"
+    );
+  }
+
+  $("loginForm").addEventListener("submit", async event => {
+    event.preventDefault();
+    $("loginButton").disabled = true;
+
+    try {
+      const {data, error} = await db.auth.signInWithPassword({
+        email: $("email").value.trim(),
+        password: $("password").value
+      });
+
+      if (error) throw error;
+      await enterApp(data.user);
+    } catch (err) {
+      showMessage("loginMessage", err.message || "Sign-in failed.", "error");
+    } finally {
+      $("loginButton").disabled = false;
+    }
+  });
+
+  $("foodList").addEventListener("click", async event => {
+    const button = event.target.closest("button[data-action='claim']");
+    if (!button) return;
+
+    try {
+      await submitClaim(button.dataset.id, button);
+    } catch (err) {
+      button.disabled = false;
+      button.textContent = "Request this donation";
+      showMessage("appMessage", err.message || "Could not submit request.", "error");
+    }
+  });
+
+  $("searchInput").addEventListener("input", renderFood);
+  $("foodFilter").addEventListener("change", renderFood);
+
+  $("refreshButton").addEventListener("click", async () => {
+    try {
+      await loadData();
+      showMessage("appMessage", "Food listings refreshed.", "success");
+    } catch (err) {
+      showMessage("appMessage", err.message, "error");
+    }
+  });
+
+  $("logoutBtn").addEventListener("click", async () => {
+    await db.auth.signOut();
+    user = null;
+    profile = null;
+    showLogin();
+  });
+
+  db.auth.onAuthStateChange((event, session) => {
+    if (event === "SIGNED_OUT" || !session) showLogin();
+  });
+
+  (async () => {
+    try {
+      const {data, error} = await db.auth.getSession();
+      if (error) throw error;
+      if (data.session) await enterApp(data.session.user);
+    } catch (err) {
+      showLogin();
+      showMessage("loginMessage", err.message || "Unable to initialise NGO portal.", "error");
+    }
+  })();
+})();
+</script>
+</body>
+</html>
