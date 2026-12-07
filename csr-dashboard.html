@@ -1,0 +1,529 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FoodShare | CSR Management</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/js/config.js"></script>
+<style>
+:root{
+  --dark:#102b24;--green:#16845b;--bg:#f4f7f6;
+  --text:#172b25;--muted:#718078;--border:#e4ebe7;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,sans-serif}
+header{background:var(--dark);color:white;padding:17px 5%;display:flex;justify-content:space-between;align-items:center;gap:12px}
+header a{color:white;text-decoration:none;margin-right:12px}
+.container{max-width:1150px;margin:28px auto;padding:0 16px}
+h1{margin:0 0 8px;font-size:27px}
+h2{font-size:19px;margin:0 0 16px}
+.subtitle{color:var(--muted);margin-bottom:22px}
+.panel,.stat,.table-panel{background:white;border:1px solid var(--border);border-radius:13px;padding:19px;margin-bottom:17px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
+.stat strong{display:block;font-size:25px;color:var(--green);margin-top:8px}
+.stat span{font-size:13px;color:var(--muted)}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.tabs button{background:#e9efeb;color:var(--text)}
+.tabs button.active{background:var(--green);color:white}
+input,textarea,select{width:100%;padding:11px;border:1px solid var(--border);border-radius:8px;margin:7px 0 13px;font:inherit;background:white}
+label{font-size:13px;font-weight:600}
+button{border:0;border-radius:8px;padding:11px 15px;cursor:pointer;font-weight:600;font:inherit}
+.primary{background:var(--green);color:white}
+.secondary{background:#edf1f5;color:#243044}
+button:disabled{opacity:.5;cursor:not-allowed}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.full{grid-column:1/-1}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:650px}
+th,td{text-align:left;padding:11px;border-bottom:1px solid var(--border);font-size:13px;vertical-align:top}
+th{color:var(--muted);font-weight:700;background:#f8faf9}
+.badge{display:inline-block;border-radius:20px;padding:5px 9px;background:#edf1f5;font-size:11px}
+.notice{padding:12px;border-radius:8px;background:#fff6e5;color:#80530b;font-size:13px;line-height:1.5;margin-bottom:16px}
+.message{font-size:14px;margin:12px 0}
+.error{color:#b93636}
+.success{color:var(--green)}
+.hidden{display:none!important}
+.muted{color:var(--muted);font-size:13px}
+.empty{padding:20px;text-align:center;color:var(--muted)}
+@media(max-width:800px){.grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:550px){.grid,.form-grid{grid-template-columns:1fr}.full{grid-column:auto}header{flex-wrap:wrap}.container{margin:20px auto}}
+</style>
+</head>
+<body>
+
+<header>
+  <strong>FoodShare · CSR Management</strong>
+  <div>
+    <a href="index.html">Public site</a>
+    <button class="secondary hidden" id="logoutBtn">Logout</button>
+  </div>
+</header>
+
+<main class="container">
+  <h1>CSR Management Dashboard</h1>
+  <p class="subtitle">Manage corporate partnerships, proposals, contributions and project utilisation.</p>
+
+  <section class="panel" id="loginPanel">
+    <h2>Founder Login</h2>
+    <form id="loginForm">
+      <label>Email</label>
+      <input id="email" type="email" required autocomplete="username">
+      <label>Password</label>
+      <input id="password" type="password" required autocomplete="current-password">
+      <button class="primary" type="submit">Login</button>
+    </form>
+    <p id="loginMessage" class="message"></p>
+  </section>
+
+  <section id="dashboard" class="hidden">
+    <div class="notice">
+      Internal financial records only. Pledges are not treated as received funds.
+      Expenditure records are not proof of statutory CSR compliance or audited utilisation.
+    </div>
+
+    <div class="grid">
+      <div class="stat"><span>CSR organisations</span><strong id="orgCount">0</strong></div>
+      <div class="stat"><span>Submitted / active proposals</span><strong id="proposalCount">0</strong></div>
+      <div class="stat"><span>Contributions received</span><strong id="receivedTotal">₹0</strong></div>
+      <div class="stat"><span>Recorded expenditure</span><strong id="expenseTotal">₹0</strong></div>
+    </div>
+
+    <div id="globalMessage" class="message"></div>
+
+    <nav class="tabs">
+      <button class="active" data-tab="organisations">Organisations</button>
+      <button data-tab="proposals">Proposals</button>
+      <button data-tab="contributions">Contributions</button>
+      <button data-tab="utilisation">Utilisation</button>
+    </nav>
+
+    <!-- ORGANISATIONS -->
+    <section id="organisations" class="tab-content">
+      <div class="panel">
+        <h2>Add CSR organisation</h2>
+        <form id="orgForm" class="form-grid">
+          <div class="full">
+            <label>Organisation name *</label>
+            <input name="organisation_name" required maxlength="200">
+          </div>
+          <div>
+            <label>Registration number</label>
+            <input name="registration_number">
+          </div>
+          <div>
+            <label>CSR contact person</label>
+            <input name="csr_contact_name">
+          </div>
+          <div>
+            <label>Official email</label>
+            <input name="official_email" type="email">
+          </div>
+          <div>
+            <label>Phone</label>
+            <input name="phone">
+          </div>
+          <div>
+            <label>Website</label>
+            <input name="website" type="url">
+          </div>
+          <div>
+            <label>City</label>
+            <input name="city">
+          </div>
+          <div class="full">
+            <label>Address</label>
+            <textarea name="address" rows="2"></textarea>
+          </div>
+          <div class="full">
+            <label>Relationship status</label>
+            <select name="relationship_status">
+              <option value="prospect">Prospect</option>
+              <option value="contacted">Contacted</option>
+              <option value="interested">Interested</option>
+              <option value="partner">Partner</option>
+              <option value="inactive">Inactive</option>
+            </select>
+          </div>
+          <div class="full">
+            <label>Notes</label>
+            <textarea name="notes" rows="2"></textarea>
+          </div>
+          <div class="full"><button class="primary" type="submit">Save organisation</button></div>
+        </form>
+      </div>
+      <div class="table-panel">
+        <h2>CSR organisations</h2>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Organisation</th><th>Contact</th><th>City</th><th>Status</th><th>Email</th></tr></thead>
+          <tbody id="orgRows"></tbody>
+        </table></div>
+      </div>
+    </section>
+
+    <!-- PROPOSALS -->
+    <section id="proposals" class="tab-content hidden">
+      <div class="panel">
+        <h2>Create funding proposal</h2>
+        <form id="proposalForm" class="form-grid">
+          <div class="full">
+            <label>CSR organisation *</label>
+            <select name="organisation_id" id="proposalOrg" required></select>
+          </div>
+          <div class="full">
+            <label>Project name *</label>
+            <input name="project_name" required>
+          </div>
+          <div class="full">
+            <label>Project description *</label>
+            <textarea name="project_description" rows="3" required></textarea>
+          </div>
+          <div class="full">
+            <label>Objectives</label>
+            <textarea name="objectives" rows="2"></textarea>
+          </div>
+          <div>
+            <label>Target beneficiaries</label>
+            <input name="target_beneficiaries" type="number" min="0">
+          </div>
+          <div>
+            <label>Requested amount (INR) *</label>
+            <input name="requested_amount" type="number" min="0.01" step="0.01" required>
+          </div>
+          <div>
+            <label>Proposal status</label>
+            <select name="proposal_status">
+              <option value="draft">Draft</option>
+              <option value="submitted">Submitted</option>
+              <option value="under_review">Under review</option>
+              <option value="approved">Approved</option>
+              <option value="rejected">Rejected</option>
+              <option value="active">Active</option>
+              <option value="completed">Completed</option>
+              <option value="withdrawn">Withdrawn</option>
+            </select>
+          </div>
+          <div>
+            <label>Submission date</label>
+            <input name="submission_date" type="date">
+          </div>
+          <div>
+            <label>Project start date</label>
+            <input name="start_date" type="date">
+          </div>
+          <div>
+            <label>Project end date</label>
+            <input name="end_date" type="date">
+          </div>
+          <div>
+            <label>Approved amount (INR)</label>
+            <input name="approved_amount" type="number" min="0" step="0.01">
+          </div>
+          <div class="full">
+            <label>Document URL</label>
+            <input name="document_url" type="url">
+          </div>
+          <div class="full">
+            <label>Internal notes</label>
+            <textarea name="notes" rows="2"></textarea>
+          </div>
+          <div class="full"><button class="primary" type="submit">Save proposal</button></div>
+        </form>
+      </div>
+      <div class="table-panel">
+        <h2>Funding proposals</h2>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Project</th><th>Organisation</th><th>Requested</th><th>Approved</th><th>Status</th></tr></thead>
+          <tbody id="proposalRows"></tbody>
+        </table></div>
+      </div>
+    </section>
+
+    <!-- CONTRIBUTIONS -->
+    <section id="contributions" class="tab-content hidden">
+      <div class="panel">
+        <h2>Record contribution</h2>
+        <form id="contributionForm" class="form-grid">
+          <div class="full">
+            <label>CSR organisation *</label>
+            <select name="organisation_id" id="contributionOrg" required></select>
+          </div>
+          <div class="full">
+            <label>Related proposal (optional)</label>
+            <select name="proposal_id" id="contributionProposal">
+              <option value="">No proposal selected</option>
+            </select>
+          </div>
+          <div>
+            <label>Amount (INR) *</label>
+            <input name="amount" type="number" min="0.01" step="0.01" required>
+          </div>
+          <div>
+            <label>Contribution status *</label>
+            <select name="contribution_status" id="contributionStatus">
+              <option value="proposed">Proposed</option>
+              <option value="pledged">Pledged</option>
+              <option value="received">Received</option>
+              <option value="cancelled">Cancelled</option>
+            </select>
+          </div>
+          <div>
+            <label>Pledged date</label>
+            <input name="pledged_date" type="date">
+          </div>
+          <div>
+            <label>Received date</label>
+            <input name="received_date" type="date">
+          </div>
+          <div>
+            <label>Reference number</label>
+            <input name="contribution_reference">
+          </div>
+          <div>
+            <label>Payment reference</label>
+            <input name="payment_reference">
+          </div>
+          <div class="full">
+            <label>Receipt document URL</label>
+            <input name="receipt_document_url" type="url">
+          </div>
+          <div class="full">
+            <label>Notes</label>
+            <textarea name="notes" rows="2"></textarea>
+          </div>
+          <div class="full"><button class="primary" type="submit">Save contribution</button></div>
+        </form>
+      </div>
+      <div class="table-panel">
+        <h2>Contribution records</h2>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Organisation</th><th>Amount</th><th>Status</th><th>Received date</th><th>Reference</th></tr></thead>
+          <tbody id="contributionRows"></tbody>
+        </table></div>
+      </div>
+    </section>
+
+    <!-- UTILISATION -->
+    <section id="utilisation" class="tab-content hidden">
+      <div class="panel">
+        <h2>Record project expenditure</h2>
+        <form id="utilisationForm" class="form-grid">
+          <div class="full">
+            <label>Project proposal *</label>
+            <select name="proposal_id" id="utilisationProposal" required></select>
+          </div>
+          <div class="full">
+            <label>Related contribution (optional)</label>
+            <select name="contribution_id" id="utilisationContribution">
+              <option value="">Not linked to a specific contribution</option>
+            </select>
+          </div>
+          <div>
+            <label>Expense category *</label>
+            <input name="expense_category" required placeholder="e.g. Food transport">
+          </div>
+          <div>
+            <label>Amount (INR) *</label>
+            <input name="amount" type="number" min="0.01" step="0.01" required>
+          </div>
+          <div>
+            <label>Expense date *</label>
+            <input name="expense_date" type="date" required>
+          </div>
+          <div>
+            <label>Vendor / recipient</label>
+            <input name="vendor_or_recipient">
+          </div>
+          <div class="full">
+            <label>Description *</label>
+            <textarea name="description" rows="3" required></textarea>
+          </div>
+          <div class="full">
+            <label>Evidence document URL</label>
+            <input name="evidence_document_url" type="url">
+          </div>
+          <div class="full"><button class="primary" type="submit">Save expenditure record</button></div>
+        </form>
+      </div>
+      <div class="table-panel">
+        <h2>Utilisation records</h2>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Project</th><th>Category</th><th>Amount</th><th>Date</th><th>Verification</th></tr></thead>
+          <tbody id="utilisationRows"></tbody>
+        </table></div>
+      </div>
+    </section>
+  </section>
+</main>
+
+<script>
+(() => {
+  const config = window.FOODSHARE_CONFIG;
+  const $ = id => document.getElementById(id);
+
+  if (!config?.supabaseUrl || !config?.supabaseKey) {
+    $("loginMessage").textContent = "Supabase configuration is missing.";
+    return;
+  }
+
+  const db = window.supabase.createClient(
+    config.supabaseUrl, config.supabaseKey
+  );
+
+  let user = null;
+  let organisations = [];
+  let proposals = [];
+  let contributions = [];
+  let utilisation = [];
+
+  const money = value => "₹" + Number(value || 0).toLocaleString("en-IN", {
+    maximumFractionDigits:2
+  });
+
+  function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, c => ({
+      "&":"&amp;","<":"&lt;",">":"&gt;",
+      '"':"&quot;","'":"&#39;"
+    })[c]);
+  }
+
+  function message(text,type="") {
+    $("globalMessage").className = "message " + type;
+    $("globalMessage").textContent = text;
+  }
+
+  function formObject(form) {
+    return Object.fromEntries(new FormData(form).entries());
+  }
+
+  function nullable(value) {
+    return value === "" || value === undefined ? null : value;
+  }
+
+  function numberOrNull(value) {
+    return value === "" || value == null ? null : Number(value);
+  }
+
+  function setLogin(value) {
+    $("loginPanel").classList.toggle("hidden",value);
+    $("dashboard").classList.toggle("hidden",!value);
+    $("logoutBtn").classList.toggle("hidden",!value);
+  }
+
+  async function authenticate() {
+    const {data:{user:current},error} = await db.auth.getUser();
+
+    if (error || !current) {
+      setLogin(false);
+      return;
+    }
+
+    const {data:membership,error:membershipError} = await db
+      .from("team_members")
+      .select("team_role,is_active")
+      .eq("user_id",current.id)
+      .maybeSingle();
+
+    if (membershipError) throw membershipError;
+
+    if (!membership || membership.team_role !== "founder" ||
+        !membership.is_active) {
+      throw new Error("Founder access is required for CSR management.");
+    }
+
+    user = current;
+    setLogin(true);
+    await loadAll();
+  }
+
+  function populateSelect(id,rows,valueField,labelField,placeholder) {
+    const select = $(id);
+    const current = select.value;
+
+    select.innerHTML =
+      `<option value="">${escapeHTML(placeholder)}</option>` +
+      rows.map(row =>
+        `<option value="${escapeHTML(row[valueField])}">
+          ${escapeHTML(row[labelField])}
+        </option>`
+      ).join("");
+
+    if (rows.some(row => row[valueField] === current)) {
+      select.value = current;
+    }
+  }
+
+  function refreshSelects() {
+    populateSelect("proposalOrg",organisations,"id","organisation_name","Select organisation");
+    populateSelect("contributionOrg",organisations,"id","organisation_name","Select organisation");
+    populateSelect("contributionProposal",proposals,"id","project_name","No proposal selected");
+    populateSelect("utilisationProposal",proposals,"id","project_name","Select proposal");
+    populateSelect("utilisationContribution",contributions,"id","contribution_reference","Select contribution");
+  }
+
+  async function loadAll() {
+    message("Loading CSR records...");
+
+    const results = await Promise.all([
+      db.from("csr_organisations").select("*").order("created_at",{ascending:false}),
+      db.from("csr_funding_proposals").select("*").order("created_at",{ascending:false}),
+      db.from("csr_contributions").select("*").order("created_at",{ascending:false}),
+      db.from("csr_utilisation_records").select("*").order("expense_date",{ascending:false})
+    ]);
+
+    const error = results.find(result => result.error);
+    if (error) throw error.error;
+
+    organisations = results[0].data || [];
+    proposals = results[1].data || [];
+    contributions = results[2].data || [];
+    utilisation = results[3].data || [];
+
+    refreshSelects();
+    renderAll();
+    message("CSR records loaded.","success");
+  }
+
+  function renderAll() {
+    const received = contributions
+      .filter(x => x.contribution_status === "received")
+      .reduce((sum,x) => sum + Number(x.amount),0);
+
+    const expenses = utilisation.reduce(
+      (sum,x) => sum + Number(x.amount),0
+    );
+
+    $("orgCount").textContent = organisations.length;
+    $("proposalCount").textContent = proposals.filter(x =>
+      ["submitted","under_review","approved","active"].includes(x.proposal_status)
+    ).length;
+    $("receivedTotal").textContent = money(received);
+    $("expenseTotal").textContent = money(expenses);
+
+    const orgMap = Object.fromEntries(
+      organisations.map(x => [x.id,x.organisation_name])
+    );
+    const proposalMap = Object.fromEntries(
+      proposals.map(x => [x.id,x.project_name])
+    );
+
+    $("orgRows").innerHTML = organisations.length ? organisations.map(x => `
+      <tr>
+        <td>${escapeHTML(x.organisation_name)}</td>
+        <td>${escapeHTML(x.csr_contact_name || "—")}</td>
+        <td>${escapeHTML(x.city || "—")}</td>
+        <td><span class="badge">${escapeHTML(x.relationship_status)}</span></td>
+        <td>${escapeHTML(x.official_email || "—")}</td>
+      </tr>`).join("") : '<tr><td colspan="5">No organisations added.</td></tr>';
+
+    $("proposalRows").innerHTML = proposals.length ? proposals.map(x => `
+      <tr>
+        <td>${escapeHTML(x.project_name)}</td>
+        <td>${escapeHTML(orgMap[x.organisation_id] || "—")}</td>
+        <td>${money(x.requested_amount)}</td>
+        <td>${x.approved_amount == null ? "—" : money(x.approved_amount)}</td>
+        <td><span class="badge">${escapeHTML(x.proposal_status)}</span></td>
+      </tr>`).join("") : '<tr><td colspan="5">No proposals added.</td></tr>';
+
+    $("contributionRows").innerHTML = contri
